@@ -24,7 +24,7 @@ local e = React.createElement
 	  icon        Assets / Icons key, id or element (the unit: a paw means pets)
 	  text        "3/3", "x2.1", "37/75"
 	  style       number text style (default "white"; "warning" when warn)
-	  onPlus()    shows the green "+" right after the number
+	  onPlus()    shows the green "+" right after the number (touch: the whole chip, padded, taps it)
 	  plusTag     { price = 99, currency? } a lime price over the "+"
 	  warn        the cap is reached: warning-style number, the "+" pulses
 	  tooltip     a title shown on hover (what the number means), tooltipText its line
@@ -33,15 +33,24 @@ local e = React.createElement
 ]]
 local function StatChip(props: any)
 	local theme = Provider.useTheme()
+	local sc = Provider.useScale()
 	local h = props.size or 70
 	local warn = props.warn == true
 	local hovered, setHovered = React.useState(false)
-	-- the row's width in design px (measured: the number decides it), for the hover button
+	-- the row's width in design px (measured: the number decides it), for the hover button and
+	-- the touch tap
 	local rowW, setRowW = React.useBinding(h)
 	local pulse = Motion.usePulse(0.9, 1.12, warn and props.onPlus ~= nil)
 	local textSize = math.floor(h * 0.62)
 	local plusSize = math.floor(h * 0.54)
 	local glass = theme.preset.recipe == "glass"
+	-- On touch the whole chip, padded, is the "+"'s tap target: the "+" alone draws about 17 screen
+	-- px in a phone's window header, under the 36 px tap floor (MenuLayout.MIN_TAP_PX). Touch is the
+	-- Provider's (sc.touch, decided at its render), not Scale.readTouch() here: a key press flips
+	-- PreferredInput away from Touch, and the chip would lose its tap while the window kept its
+	-- touch sizes.
+	local tapAll = props.onPlus ~= nil and sc.touch == true
+	local padX, padY = math.floor(h * 0.15), math.floor(h * 0.25)
 
 	local children: any = {
 		Layout = e("UIListLayout", {
@@ -123,7 +132,7 @@ local function StatChip(props: any)
 			AutomaticSize = Enum.AutomaticSize.X,
 			Size = UDim2.fromOffset(0, h),
 			BackgroundTransparency = 1,
-			[React.Change.AbsoluteSize] = if props.tooltip
+			[React.Change.AbsoluteSize] = if props.tooltip or tapAll
 				then function(rbx: Frame)
 					local s = rbx.AbsoluteSize
 					if s.Y > 0 then
@@ -164,6 +173,22 @@ local function StatChip(props: any)
 						ZIndex = 30,
 					})
 					else nil,
+			})
+			else nil,
+		-- (touch) the whole chip + its padding is the "+": offset-sized from the measured row, like Hover
+		Tap = if tapAll
+			then e(Pressable, {
+				Size = rowW:map(function(w: number)
+					return UDim2.fromOffset(w + 2 * padX, h + 2 * padY)
+				end),
+				Position = rowW:map(function(w: number)
+					return UDim2.fromOffset(w / 2, h / 2)
+				end),
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				hoverScale = 1,
+				pressScale = 1,
+				ZIndex = 9,
+				onActivated = props.onPlus,
 			})
 			else nil,
 	})

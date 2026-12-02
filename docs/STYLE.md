@@ -341,7 +341,8 @@ Canvas 1920 x 1080. The positions are in `Theme.layout`, and the gallery's **Hud
     art shrinks and moves down. `ItemCard` takes `minText` (= `minText(scale)`): the name and sub
     line never draw under it, the sub wraps onto up to three lines (`MenuLayout.wrapText`).
   - A small "+" is not a tap target: give a `CurrencyCounter` with `onPlus` `wholeTap = true` (the
-    whole counter, plus `hitPad` px round it, opens the shop).
+    whole counter, plus `hitPad` px round it, opens the shop). A `StatChip` with `onPlus` does this
+    by itself on touch: the whole chip, padded, is its "+".
   - Header tabs on a narrow window take `MenuLayout.headerTabs(...)`: they fit between the title
     and the close button and are at least `minTap` tall.
   - A window title keeps a margin beside its header chips (`MenuLayout.titleMin`: 70% of the

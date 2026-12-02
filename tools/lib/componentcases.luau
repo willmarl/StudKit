@@ -699,6 +699,40 @@ return function(C, ok)
 	end, function(t)
 		return t.children.Hit == nil, "unexpected Hit"
 	end)
+	-- a header chip's "+" (about 17 px on a phone): on touch the whole chip, padded, is its tap
+	local function headerChipSize(preset)
+		local hdr = kit("Core/Theme").build(preset).preset.window.header
+		return math.floor((hdr.height - hdr.lip - 2 * hdr.outlineWidth) * 0.8) -- (as Window)
+	end
+	case("StatChip + is the whole chip on touch", function(preset)
+		return e(StatChip, { icon = "paw", text = "3/3", onPlus = noop, size = headerChipSize(preset) })
+	end, function(t, preset, device)
+		local tap = t.children.Tap
+		if device ~= "phone" then
+			return tap == nil, "a touch tap on desktop"
+		end
+		if not tap or tap.type ~= "Frame" or not (tap.children.Button and tap.children.Button.type == "TextButton") then
+			return false, "no Tap pressable over the chip"
+		end
+		local h = headerChipSize(preset)
+		local sc = C.scaleValue(device)
+		-- (Size and Position are bindings on the measured row: the stub holds its first value)
+		local size, pos = tap.props.Size:getValue(), tap.props.Position:getValue()
+		local tapH = size.Y.Offset * sc.scale
+		-- (offset-sized round the measured row, centred on it: it never resizes the chip by scale)
+		local around = size.X.Scale == 0
+			and size.Y.Scale == 0
+			and size.X.Offset > h
+			and size.Y.Offset > h
+			and tap.props.AnchorPoint == V2.new(0.5, 0.5)
+			and math.abs(pos.Y.Offset - h / 2) <= 0.5 -- (offsets are whole px)
+		return around and tapH >= ML.MIN_TAP_PX and has(t, "+"), `tap {tapH} px`
+	end)
+	case("StatChip without + has no touch tap", function()
+		return e(StatChip, { icon = "bag", text = "4/50" })
+	end, function(t)
+		return t.children.Tap == nil, "unexpected Tap"
+	end)
 	case("ItemCard minText keeps the name and sub line at the floor", function(_, device)
 		local sc = C.scaleValue(device)
 		return e(ItemCard, { name = "Mole", sub = "Grows twice as fast while it rains", size = V2.new(150, 175), minText = ML.minText(sc.scale) })
