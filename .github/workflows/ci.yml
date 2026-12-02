@@ -1,0 +1,47 @@
+# CI: the same checks as `lune run check`, plus a rojo build of both project files, on Linux.
+# The tools come from rokit.toml (pinned), React-lua from wally.lock.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Rokit + the tools pinned in rokit.toml (rojo, lune, wally, stylua), cached by rokit.toml's hash
+      - uses: CompeyDev/setup-rokit@1d9390883f7ebce19d48f5b8d006e11d387c92ab # v0.2.1
+        with:
+          cache: true
+
+      # React-lua: only the gallery place needs it (the checks render with a React stand-in)
+      - name: Cache Wally packages
+        id: wally-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: Packages
+          key: wally-${{ runner.os }}-${{ hashFiles('wally.toml', 'wally.lock') }}
+      - name: wally install
+        if: steps.wally-cache.outputs.cache-hit != 'true'
+        run: wally install
+
+      - name: lune run check
+        run: lune run check
+
+      # A broken project file (or a $path that no longer exists) fails here
+      - name: rojo build
+        run: |
+          mkdir -p build
+          rojo build default.project.json -o build/ci.rbxl
+          rojo build gallery.project.json -o build/ci-gallery.rbxl

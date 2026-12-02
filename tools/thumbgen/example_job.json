@@ -1,0 +1,27 @@
+{
+  "model": "nb2",
+  "count": 4,
+  "items": [
+    {
+      "name": "hero",
+      "type": "thumbnail",
+      "subject": "a giant chunky yellow cartoon vehicle with a determined glowing face, driving straight at the camera",
+      "extras": "Five or six big white \"+1\" numbers with heavy black outlines float around the edges of the frame, slightly rotated, never covering the subject.",
+      "seed": 1001
+    },
+    {
+      "name": "before-after",
+      "type": "thumbnail",
+      "subject": "a before-and-after split: on the left a small dull grey starter vehicle, on the right the same vehicle maxed out, huge and glowing gold with sparkles, a big curved red arrow from left to right",
+      "extras": "Under the left side a small number \"+1\", under the right side a huge rainbow-gradient number \"+999,999\".",
+      "seed": 1002
+    },
+    {
+      "name": "icon",
+      "type": "icon",
+      "subject": "a chunky yellow cartoon vehicle with a determined glowing face",
+      "refs": [],
+      "seed": 1003
+    }
+  ]
+}

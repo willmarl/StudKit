@@ -1,0 +1,11 @@
+[package]
+name = "willmarl/studkit"
+version = "0.1.0"
+registry = "https://github.com/UpliftGames/wally-index"
+realm = "shared"
+license = "MIT"
+description = "Stud-look UI kit for Roblox (React-lua), copied into games shadcn-style."
+
+[dependencies]
+React = "jsdotlua/react@17.2.1"
+ReactRoblox = "jsdotlua/react-roblox@17.2.1"

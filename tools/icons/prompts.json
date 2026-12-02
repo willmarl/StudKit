@@ -1,0 +1,374 @@
+{
+ "template": "A single 2D casual mobile game UI icon of {subject}, centered, isolated on a solid pure white background. Cartoon vector art style with a thick dark navy-blue outer outline, simplified toy-like proportions, {details}. Clean cel-shaded game asset, vibrant saturated colors, no ground, no dirt, no shadow, no text.",
+ "icons": [
+  {
+   "name": "shop",
+   "subject": "a chunky shopping basket",
+   "details": "bright red plastic basket with rows of square holes, a curved white handle arching over the top, front three-quarter view",
+   "seed": 289264758601,
+   "pick": 3,
+   "holes": true
+  },
+  {
+   "name": "rebirth",
+   "subject": "two thick curved arrows chasing each other in a circle",
+   "details": "glossy magenta-pink arrows forming a round loop, chunky arrowheads, bright white highlights",
+   "seed": 114412482301,
+   "pick": 1,
+   "holes": true
+  },
+  {
+   "name": "pets",
+   "subject": "a big paw print",
+   "details": "one plump rounded pink-orange main pad and four oval toe beans, soft highlights",
+   "seed": 225187692701,
+   "pick": 3,
+   "holes": true
+  },
+  {
+   "name": "trophy",
+   "subject": "a golden trophy cup",
+   "details": "shiny gold cup with two curly handles, a short stem and a dark red square base, a white sparkle highlight",
+   "seed": 28802941701,
+   "pick": 1,
+   "holes": true
+  },
+  {
+   "name": "coin",
+   "subject": "a single gold coin",
+   "details": "thick round gold coin facing the viewer, an embossed star in the middle, raised rim, bright yellow highlights",
+   "seed": 143298338901,
+   "pick": 1,
+   "holes": true
+  },
+  {
+   "name": "gem",
+   "subject": "a faceted gemstone",
+   "details": "bright cyan-blue cut diamond with crisp light and dark facets, white glints",
+   "seed": 257219140801,
+   "pick": 3,
+   "holes": true
+  },
+  {
+   "name": "gift",
+   "subject": "a wrapped gift box",
+   "details": "pink box with a glossy yellow ribbon crossing it and a big bow on top, three-quarter view",
+   "seed": 275962906901,
+   "pick": 3,
+   "holes": true
+  },
+  {
+   "name": "star",
+   "subject": "a five-pointed star",
+   "details": "plump rounded golden-yellow star with a bright highlight",
+   "seed": 338659586001,
+   "pick": 2,
+   "holes": true
+  },
+  {
+   "name": "lock",
+   "subject": "a closed padlock",
+   "details": "chunky gold padlock body with a gray steel shackle locked shut, a black keyhole",
+   "seed": 227433550201,
+   "pick": 1,
+   "holes": true
+  },
+  {
+   "name": "unlock",
+   "subject": "an open padlock",
+   "details": "chunky gold padlock body with its gray steel shackle popped open and swung to one side, a black keyhole",
+   "seed": 179337239901,
+   "pick": 0,
+   "holes": true
+  },
+  {
+   "name": "check",
+   "subject": "a check mark",
+   "details": "fat bright green tick with a lighter green highlight",
+   "seed": 101598312301,
+   "pick": 2,
+   "holes": true
+  },
+  {
+   "name": "daily",
+   "subject": "a daily rewards calendar",
+   "details": "red top bar with two metal rings, a white page with a grid of small squares and one big gold star in the middle",
+   "seed": 239269770601,
+   "pick": 0,
+   "holes": false
+  },
+  {
+   "name": "spin",
+   "subject": "a prize spin wheel",
+   "details": "round wheel with eight bright wedges in red, yellow, green and blue, a gold rim with studs, a red pointer on top",
+   "seed": 30265460701,
+   "pick": 0,
+   "holes": true
+  },
+  {
+   "name": "trails",
+   "subject": "a sparkling magic trail",
+   "details": "a swooshing rainbow ribbon streak curving upward with a bright gold star at its tip and little sparkles",
+   "seed": 172354591901,
+   "pick": 1,
+   "holes": true
+  },
+  {
+   "name": "worlds",
+   "subject": "a cartoon planet Earth globe",
+   "details": "blue oceans and bright green continents, a white glossy highlight",
+   "seed": 410842936001,
+   "pick": 3,
+   "holes": true
+  },
+  {
+   "name": "titles",
+   "subject": "a royal crown",
+   "details": "gold crown with five points tipped with balls, red and blue jewels on the band, white highlights",
+   "seed": 324254147501,
+   "pick": 2,
+   "holes": true
+  },
+  {
+   "name": "inventory",
+   "subject": "a backpack",
+   "details": "chunky orange adventurer backpack with a front pocket, buckled brown straps and a rolled blanket on top",
+   "seed": 297253535001,
+   "pick": 0,
+   "holes": true
+  },
+  {
+   "name": "settings",
+   "subject": "a gear cog",
+   "details": "gray steel gear with eight chunky teeth and a round hole in the middle, bright highlights",
+   "seed": 384654560501,
+   "pick": 3,
+   "holes": true
+  },
+  {
+   "name": "music",
+   "subject": "a music note",
+   "details": "two eighth notes joined by a thick beam, glossy purple with highlights",
+   "seed": 344471201001,
+   "pick": 0,
+   "holes": true
+  },
+  {
+   "name": "sfx",
+   "subject": "a loudspeaker",
+   "details": "gray speaker with a cone facing right and three curved blue sound waves coming out of it",
+   "seed": 329772088401,
+   "pick": 2,
+   "holes": true
+  },
+  {
+   "name": "plus",
+   "subject": "a plus sign",
+   "details": "fat rounded bright green plus with a lighter green highlight",
+   "seed": 243183640101,
+   "pick": 3,
+   "holes": true
+  },
+  {
+   "name": "timer",
+   "subject": "an alarm clock",
+   "details": "round red alarm clock with two gold bells on top, a white face with two black hands and no numbers",
+   "seed": 179207324201,
+   "pick": 0,
+   "holes": false
+  },
+  {
+   "name": "boost",
+   "subject": "a lightning bolt",
+   "details": "fat zigzag yellow lightning bolt with an orange edge and a bright highlight",
+   "seed": 144940426401,
+   "pick": 3,
+   "holes": true
+  },
+  {
+   "name": "potion",
+   "subject": "a potion bottle",
+   "details": "round glass flask with glowing magenta liquid, a brown cork stopper, bubbles and white glints",
+   "seed": 125348676501,
+   "pick": 1,
+   "holes": false
+  },
+  {
+   "name": "chest",
+   "subject": "a treasure chest",
+   "details": "wooden chest with gold metal bands and a gold lock, the lid open with gold coins and gems inside",
+   "seed": 421558367101,
+   "pick": 3,
+   "holes": true
+  },
+  {
+   "name": "mail",
+   "subject": "a mailbox",
+   "details": "rounded blue mailbox on a short post with a red flag raised and a white envelope sticking out",
+   "seed": 136148896801,
+   "pick": 1,
+   "holes": false
+  },
+  {
+   "name": "achievements",
+   "subject": "a medal",
+   "details": "round gold medal with a star in the middle hanging from a red and blue ribbon",
+   "seed": 350869887801,
+   "pick": 1,
+   "holes": true
+  },
+  {
+   "name": "leaderboard",
+   "subject": "a winners podium",
+   "details": "three-step podium with a tall gold middle step, a silver left step and a bronze right step, a gold star above the middle, no numbers",
+   "seed": 40568891501,
+   "pick": 0,
+   "holes": true
+  },
+  {
+   "name": "friends",
+   "subject": "two friendly round cartoon heads side by side",
+   "details": "one blue and one green simple smiling avatar head with shoulders, slightly overlapping",
+   "seed": 56927447301,
+   "pick": 0,
+   "holes": true
+  },
+  {
+   "name": "quests",
+   "subject": "a parchment scroll",
+   "details": "tan paper scroll partly unrolled with wooden roll ends, a red wax seal, wavy scribble lines instead of words",
+   "seed": 256051538001,
+   "pick": 3,
+   "holes": true
+  },
+  {
+   "name": "codes",
+   "subject": "a ticket",
+   "details": "orange-gold admission ticket with notched round edges and a star in the middle, slightly tilted",
+   "seed": 385336967701,
+   "pick": 1,
+   "holes": true
+  },
+  {
+   "name": "vip",
+   "subject": "a VIP crown with a big gem",
+   "details": "gold crown with a large purple diamond on the front and sparkles",
+   "seed": 125877763401,
+   "pick": 1,
+   "holes": true
+  },
+  {
+   "name": "x2",
+   "subject": "a multiplier badge that is the bold stylised characters x2",
+   "details": "chunky glossy orange-yellow x2 letters on a red starburst badge",
+   "tail": "Clean cel-shaded game asset, vibrant saturated colors, no ground, no dirt, no shadow, no other text.",
+   "seed": 186074329701,
+   "pick": 3,
+   "holes": true
+  },
+  {
+   "name": "magnet",
+   "subject": "a horseshoe magnet",
+   "details": "red U-shaped magnet with silver tips and small blue spark lines",
+   "seed": 17831540501,
+   "pick": 2,
+   "holes": true
+  },
+  {
+   "name": "rocket",
+   "subject": "a rocket",
+   "details": "white and red cartoon rocket with a round blue window and red fins, an orange flame below, tilted up to the right",
+   "seed": 346827855801,
+   "pick": 1,
+   "holes": false
+  },
+  {
+   "name": "compass",
+   "subject": "a compass",
+   "details": "round gold compass with a white face and a red and blue needle, no letters",
+   "seed": 134260641301,
+   "pick": 1,
+   "holes": false
+  },
+  {
+   "name": "skillTree",
+   "subject": "a skill tree",
+   "details": "a short chunky brown tree trunk splitting into three branches, each branch ending in a round glowing gold upgrade orb with a star, a few small green leaves",
+   "seed": 283876709402,
+   "pick": 0,
+   "holes": true
+  },
+  {
+   "name": "workshop",
+   "subject": "a hammer crossed with a wrench",
+   "details": "wooden-handled hammer with a gray steel head crossed with a silver wrench",
+   "seed": 260774368401,
+   "pick": 0,
+   "holes": true
+  },
+  {
+   "name": "map",
+   "subject": "a folded treasure map",
+   "details": "tan folded paper map with green islands, a dotted red path and a red X",
+   "seed": 247763218701,
+   "pick": 2,
+   "holes": true
+  },
+  {
+   "name": "heart",
+   "subject": "a heart",
+   "details": "plump glossy red heart with a white shine",
+   "seed": 162612938201,
+   "pick": 2,
+   "holes": true
+  },
+  {
+   "name": "fire",
+   "subject": "a flame",
+   "details": "big cartoon fire flame, orange outside and yellow inside",
+   "seed": 149094651101,
+   "pick": 0,
+   "holes": true
+  },
+  {
+   "name": "snowflake",
+   "subject": "a snowflake",
+   "details": "chunky six-armed icy light-blue snowflake crystal with white highlights",
+   "seed": 34977093601,
+   "pick": 0,
+   "holes": true
+  },
+  {
+   "name": "egg",
+   "subject": "a pet egg",
+   "details": "cream egg with teal spots, a small zigzag crack and a glossy highlight",
+   "seed": 121161965001,
+   "pick": 2,
+   "holes": false
+  },
+  {
+   "name": "key",
+   "subject": "a key",
+   "details": "chunky golden key with a round bow and simple teeth, diagonal",
+   "seed": 232473693701,
+   "pick": 0,
+   "holes": true
+  },
+  {
+   "name": "shield",
+   "subject": "a shield",
+   "details": "blue shield with a silver rim and a gold star emblem in the middle",
+   "seed": 51300426401,
+   "pick": 1,
+   "holes": true
+  },
+  {
+   "name": "trash",
+   "subject": "a trash can",
+   "details": "chunky red metal bin with vertical ridges and a lifted lid with a handle, slightly tilted",
+   "seed": 8655546901,
+   "pick": 0,
+   "holes": true
+  }
+ ]
+}

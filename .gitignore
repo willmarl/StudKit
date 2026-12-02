@@ -1,0 +1,20 @@
+# Crops of other games' UI: private reference only, never committed or shipped
+references/
+
+# Rojo / Studio
+build/
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+*.rbxlx.lock
+sourcemap.json
+
+# Wally packages (restored with `wally install`)
+Packages/
+ServerPackages/
+DevPackages/
+
+# OS junk
+Thumbs.db
+desktop.ini
+.DS_Store

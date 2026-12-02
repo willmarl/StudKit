@@ -1,0 +1,40 @@
+{
+  "name": "StudKitGallery",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "Packages": { "$path": "Packages" },
+      "StudKit": { "$path": "src/StudKit" },
+      "Gallery": { "$path": "gallery/src" }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "GalleryClient": { "$path": "gallery/GalleryClient.client.luau" }
+      }
+    },
+    "Players": {
+      "$className": "Players",
+      "$properties": { "CharacterAutoLoads": false }
+    },
+    "Lighting": {
+      "$className": "Lighting",
+      "$properties": { "ClockTime": 14, "Brightness": 2 }
+    },
+    "Workspace": {
+      "$className": "Workspace",
+      "Baseplate": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Size": [512, 20, 512],
+          "Position": [0, -10, 0],
+          "Color": [0.42, 0.8, 0.3],
+          "Material": "SmoothPlastic"
+        }
+      }
+    }
+  }
+}
