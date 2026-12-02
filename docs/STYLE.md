@@ -404,7 +404,8 @@ function to `Sound.configure`. Hover sounds are rate-limited to one per 45 ms.
 7. Show selection with a white outline, and keep the item's own colour.
 8. Show a price as **icon + number**. Show two prices stacked (currency over Robux) when both exist.
    Put a struck-through old price before a discounted one. Numbers (`Format.short`): commas below
-   10,000 ("1,900", never "1.9k"), uppercase suffixes from 10,000 ("10K", "12.5K", "1.2M").
+   10,000 ("1,900", never "1.9k"), uppercase suffixes from 10,000 with one decimal at most ("10K",
+   "12.3K", "10.3M", "1B"). Money (`Format.money`) is always whole: never cents.
 9. Put the positive action on the right (green) and the negative on the left (danger).
 10. Keep the world visible behind menus (no dim by default), and keep the HUD's currency visible.
 11. Mark value with a tag (BEST!, OP!, LIMITED), not with a bigger button.

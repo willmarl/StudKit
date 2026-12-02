@@ -356,10 +356,27 @@ ok(Format.short(2110) == "2,110", "short 2,110", Format.short(2110))
 ok(Format.short(9999) == "9,999" and Format.short(1000) == "1,000", "short commas up to 9,999", Format.short(9999))
 ok(Format.short(9999.6) == "10K" and Format.short(10000) == "10K", "short 10K from 10,000", Format.short(9999.6))
 ok(Format.short(12500) == "12.5K", "short 12.5K", Format.short(12500))
-ok(Format.short(7420000) == "7.42M", "short 7.42M", Format.short(7420000))
+ok(Format.short(7420000) == "7.4M", "short 7.4M (one decimal)", Format.short(7420000))
 ok(Format.short(1.2e9) == "1.2B" and Format.short(3e12) == "3T" and Format.short(4.5e15) == "4.5Qd", "short B / T / Qd")
-ok(Format.short(999999) == "999.99K", "short floors", Format.short(999999))
+ok(Format.short(999999) == "999.9K", "short floors", Format.short(999999))
 ok(Format.short(-1500) == "-1,500" and Format.short(-12500) == "-12.5K", "short negative", Format.short(-1500))
+-- the one number style (docs/STYLE.md rule 8): money is whole, commas below 10,000, uppercase
+-- suffixes from 10,000 with one decimal at most; a fraction only below 1,000 (multipliers)
+for _, c in {
+	{ 999, "999" }, { 1900, "1,900" }, { 9999, "9,999" }, { 9999.6, "10K" }, { 10000, "10K" },
+	{ 12345, "12.3K" }, { 991020, "991K" }, { 999999, "999.9K" }, { 10310000, "10.3M" },
+	{ 1e9, "1B" }, { 1.2e9, "1.2B" }, { 2.21, "2" }, { 382.38, "382" }, { 1110.37, "1,110" },
+	{ 0.4, "0" }, { -1900, "-1,900" },
+} do
+	local got = Format.money(c[1])
+	ok(got == c[2], `money({c[1]}) = {c[2]}`, got)
+end
+ok(Format.short(1.25) == "1.25", "short keeps a fraction below 1,000 (multipliers)", Format.short(1.25))
+ok(Format.short(12345) == "12.3K", "short 12.3K (one decimal)", Format.short(12345))
+for _, n in { 1234.5, 12500, 7.42e6, 3.3e9 } do
+	local got = Format.short(n)
+	ok(not string.find(got, "%d[kmbt]$"), `short({n}) has no lowercase suffix`, got)
+end
 ok(Format.commas(1591) == "1,591" and Format.commas(2954496) == "2,954,496" and Format.commas(12) == "12", "commas")
 ok(Format.ratio(6, 10) == "6/10", "ratio")
 ok(

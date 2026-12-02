@@ -220,7 +220,7 @@ local function Hud()
 		Position = UDim2.fromOffset(stackX, bottom - rowH - L.bottomGap),
 	})
 	children.Stat = e(StrokedText, {
-		Text = "Speed: 7.42M",
+		Text = "Speed: 7.4M",
 		TextSize = 44,
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.fromOffset(stackX, bottom - rowH - L.bar.size.Y - 2 * L.bottomGap),
