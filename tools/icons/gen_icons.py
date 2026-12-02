@@ -12,13 +12,15 @@ OUTDIR        candidates land in OUTDIR/<name>/a<attempt>_<i>.png (i = batch ind
 The seed is the icon's "seed" when set (the recorded winner, so a re-run reproduces it), else
 derived from the name and --attempt. "pick" is the batch index of the kept candidate.
 
-Only the standard library is used. One lease for the whole run: acquired at start, heartbeat in a
-background thread, released in `finally` (stop_on_release false). One ComfyUI job at a time.
+Only the standard library is used. One lease for the whole run, under a holder name of its own
+(icon-set-<random>, so runs at the same time never share a lease): acquired at start, heartbeat in
+a background thread, released in `finally` (stop_on_release false). While another app's lease
+blocks ComfyUI the run waits, saying so once a minute. One ComfyUI job at a time.
 
 The HallPass URL comes from the HALLPASS environment variable, else the first line of
 ~/.hallpass/url.txt (your own machine's setting; nothing machine-specific lives in the repo).
 """
-import json, os, sys, threading, time, urllib.parse, urllib.request, zlib
+import json, os, secrets, sys, threading, time, urllib.error, urllib.parse, urllib.request, zlib
 
 
 def hallpass_url():
@@ -61,28 +63,77 @@ def seed_for(icon, attempt):
     return zlib.crc32(icon["name"].encode()) * 100 + attempt
 
 
+def http_detail(ex):
+    """The reason in a HallPass error reply ({"detail": {"detail": "..."}}), else the error itself."""
+    try:
+        d = json.loads(ex.read()).get("detail")
+        return (d.get("detail") or d.get("error")) if isinstance(d, dict) else d
+    except Exception:
+        return str(ex)
+
+
 class Lease:
-    def __init__(self, holder):
-        self.holder, self.id, self.endpoint, self._stop = holder, None, None, threading.Event()
+    """A ComfyUI lease that this run created and only this run touches.
+
+    HallPass gives an acquire under a holder name that already has a lease that same lease back
+    ("renewed": true). Two runs under one fixed name shared a lease, and the first to finish
+    released it under the other. So each run gets its own holder (icon-set-<random>), and heartbeat
+    and release only ever use the lease id that this run's own acquire created.
+
+    A second run with its own holder gets a second lease on ComfyUI at once (HallPass keeps
+    exclusive apps away from OTHER apps, not from more leases on the same one); ComfyUI then runs
+    the two runs' jobs in turn. When another app's lease blocks ComfyUI, acquire answers 409 and
+    the run asks again every WAIT_POLL s. It doesn't join HallPass's queue (wait: true): a queued
+    request can't be withdrawn on its own, so a run stopped while queued would later be granted a
+    lease nobody uses, blocking the GPU until its ttl ran out.
+    """
+    TTL, BEAT, WAIT_POLL = 600, 150, 15
+
+    def __init__(self, prefix="icon-set"):
+        self.holder = f"{prefix}-{secrets.token_hex(3)}"
+        self.id, self.endpoint = None, None
+        self._stop, self.lost = threading.Event(), threading.Event()
 
     def __enter__(self):
-        r = call(f"{HALLPASS}/v1/acquire", {"app_id": "comfyui", "holder": self.holder, "ttl_sec": 600,
-                                            "ensure_running": True, "wait": True}, timeout=900)
+        body = {"app_id": "comfyui", "holder": self.holder, "ttl_sec": self.TTL,
+                "ensure_running": True, "wait": False}
+        t0, next_note = time.time(), 0.0
+        while True:
+            try:
+                r = call(f"{HALLPASS}/v1/acquire", body, timeout=900)
+                break
+            except urllib.error.HTTPError as ex:
+                if ex.code != 409:
+                    sys.exit(f"gen_icons: acquire failed ({ex.code}): {http_detail(ex)}")
+                if time.time() >= next_note:
+                    print(f"waiting for the GPU ({int(time.time() - t0)} s so far): {http_detail(ex)}", flush=True)
+                    next_note = time.time() + 60
+                time.sleep(self.WAIT_POLL)
+        if r.get("renewed") or r.get("holder") != self.holder or not r.get("lease_id"):
+            # Not a lease this run created: never heartbeat or release it.
+            sys.exit(f"gen_icons: acquire returned a lease this run didn't create "
+                     f"({r.get('lease_id')}, holder {r.get('holder')}); leaving it alone")
         self.id, self.endpoint = r["lease_id"], r["endpoint"].rstrip("/")
-        print("lease", self.id, self.endpoint, "evicted:", r.get("evicted"), flush=True)
+        print("lease", self.id, "holder", self.holder, self.endpoint, "evicted:", r.get("evicted"), flush=True)
         threading.Thread(target=self._beat, daemon=True).start()
         return self
 
     def _beat(self):
-        while not self._stop.wait(150):
+        while not self._stop.wait(self.BEAT):
             try:
-                call(f"{HALLPASS}/v1/heartbeat", {"lease_id": self.id, "ttl_sec": 600}, timeout=20)
+                call(f"{HALLPASS}/v1/heartbeat", {"lease_id": self.id, "ttl_sec": self.TTL}, timeout=20)
+            except urllib.error.HTTPError as ex:
+                if ex.code == 404:  # our lease is gone (expired or removed): stop, don't run unleased
+                    print("LEASE LOST", self.id, http_detail(ex), flush=True)
+                    self.lost.set()
+                    return
+                print("heartbeat error", ex, flush=True)
             except Exception as ex:  # keep trying; the ttl covers a missed beat
                 print("heartbeat error", ex, flush=True)
 
     def __exit__(self, *exc):
         self._stop.set()
-        if self.id:
+        if self.id and not self.lost.is_set():
             try:
                 call(f"{HALLPASS}/v1/release", {"lease_id": self.id, "stop_on_release": False}, timeout=30)
                 print("lease released", flush=True)
@@ -145,8 +196,11 @@ def main(argv):
     if not todo:
         return
     log = open(os.path.join(outdir, "gen_log.jsonl"), "a", encoding="utf-8")
-    with Lease("icon-set") as lease:
+    with Lease() as lease:
         for ic in todo:
+            if lease.lost.is_set():
+                print("stopping: the lease is gone; run again to do the rest", flush=True)
+                break
             text, seed = prompt_text(spec["template"], ic), seed_for(ic, attempt)
             d = os.path.join(outdir, ic["name"]); os.makedirs(d, exist_ok=True)
             try:

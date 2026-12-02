@@ -1,12 +1,18 @@
 """Turn generated icon candidates into clean transparent PNGs (Pillow + numpy + scipy).
 
-usage:
-  python -I process_icons.py review RAWDIR SHEET.png name[:attempt] ...
+usage (Python 3.11+):
+  python -E -P process_icons.py review RAWDIR SHEET.png name[:attempt] ...
       candidate sheet: per icon the 4 raw candidates + their cut-outs at 64 px on dark and light
-  python -I process_icons.py final PROMPTS.json RAWDIR OUTDIR [--sheet CONTACT.png]
+  python -E -P process_icons.py final PROMPTS.json RAWDIR OUTDIR [--sheet CONTACT.png]
       for each icon with a "pick" ("a1_2" = attempt 1, batch index 2) writes
       OUTDIR/<snake_name>.png (512 x 512) and OUTDIR/preview/<snake_name>.png (128 x 128),
       plus a contact sheet on dark and light backgrounds.
+
+Why -E -P and not -I: -I is -E -P -s, and -s also hides the user site-packages, which is where a
+plain `pip install --user pillow numpy scipy` puts them, so under -I the imports fail. -E (ignore
+PYTHON* variables) and -P (don't put the script's or the current folder on sys.path) keep what -I
+guards against here: a stray .py in the current folder can't shadow an import. Its only inputs
+are PNGs and a prompts file you made, read as data.
 
 Background removal: the background colour is the median of the border; pixels close to it are
 flood-filled from the image border (the thick dark outline stops the fill). Icons with "holes": true
