@@ -27,6 +27,7 @@ local Badge = require(script.Parent.Badge)
 local PriceChip = require(script.Parent.PriceChip)
 local IconButton = require(script.Parent.IconButton)
 local MenuLayout = require(script.Parent.Parent.Core.MenuLayout) -- (the sub line's fit)
+local World = require(script.Parent.Parent.Core.World) -- (a shop tag's width: it clears the name)
 
 local e = React.createElement
 local PRISMATIC = Color.hexList(Color.PRISMATIC)
@@ -52,7 +53,8 @@ local CLAIMED_FILL = ColorSequence.new(Color3.fromHex("#18343B"), Color3.fromHex
 	  soon, requires, source   shop: what shows in the price's place (see above)
 	  background    "stripes" | "sunburst" | "plain"   (default per preset)
 	  variant       colour override (shop cards by colour instead of rarity)
-	  badge         Badge props overhanging the top-right ({ text = "OP!" })
+	  badge         Badge props overhanging the top-right ({ text = "OP!" }); shop: under the name
+	                line, low enough that a long tilted tag never covers the name
 	  price         { amount, currency?, style?, format?, old? } PriceChip straddling the bottom edge
 	  selected      white outline (the picked card)
 	  size          Vector2 (default 180 x 210)
@@ -332,10 +334,21 @@ local function ItemCard(props: any)
 					b.AnchorPoint = b.AnchorPoint or Vector2.new(1, 0.5)
 					b.rotation = b.rotation or 12
 				end
-				-- (shop: under the name line, over the art's top-right corner)
-				b.Position = b.Position
-					or (if shop then UDim2.new(1, -6, 0, math.floor(size.Y * 0.24)) else UDim2.new(1, -10, 0, 0))
 				b.TextSize = b.TextSize or math.floor(size.Y * 0.17)
+				-- (shop: under the name line, over the art's top-right corner. A long tag tilts its
+				-- left end up: its centre goes under the name by the tag's tilted half-height, the
+				-- pulse and the wobble included, so "x2 FIRST BUY" never covers the name)
+				local shopY = math.floor(size.Y * 0.24)
+				if shop then
+					local ts = if type(b.TextSize) == "number" then b.TextSize else (theme.textSize[b.TextSize] or 32)
+					local pulse = theme.motion.badgePulse
+					local w = World.textWidth(tostring(b.text or ""), ts) * pulse.scale
+					local tilt = math.rad(math.abs(b.rotation or 0) + pulse.wobble)
+					local half = (w / 2) * math.sin(tilt) + (ts * 1.2 * pulse.scale / 2) * math.cos(tilt)
+					local nameBottom = 4 + math.max(20, math.floor(size.Y * 0.13)) + 4
+					shopY = math.max(shopY, math.ceil(nameBottom + half))
+				end
+				b.Position = b.Position or (if shop then UDim2.new(1, -6, 0, shopY) else UDim2.new(1, -10, 0, 0))
 				overlay.Badge = e(Badge, b)
 			end
 
