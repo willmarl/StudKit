@@ -183,7 +183,9 @@ outline + lip) at 1920 x 1080 and at 1150 x 761 alike.
 **Category hues** (`Theme.hues`) for nav buttons, headers and rows: red `#FF2437`, pink `#FD285D`,
 orange `#FF6715`, gold `#FFBD2D`, lime `#8AFF00`, green `#3BF24A`, aqua `#08F2CF`, cyan `#2FCCFF`,
 blue `#1E90FF`, purple `#9D2BFF`, magenta `#D427FD`, grey `#9B9A9B`. **Neighbouring buttons never
-share a hue.** Any `Color3` also works as a variant and is derived the same way.
+share a hue, and the left nav goes further: every button gets its own hue family.** Two oranges
+and a gold read as one colour at a glance (a playtest found Book, Menu and Shop buttons that did),
+so check the whole column, not pairs. Any `Color3` also works as a variant and is derived the same way.
 
 ### 4.2 Rarity ladder (one everywhere)
 

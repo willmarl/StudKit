@@ -283,6 +283,18 @@ where every setting is a full-width row in its own colour; `examples/hud-and-set
 - **Don't:** build a settings list from bare labels and `Off | On` pairs, or give two rows the same
   colour side by side.
 
+### 1.24 Tiered-upgrade shops are roomy: the next tier is the hero, the ladder is visible
+
+From: playtest feedback ("the menu for buying a bag and a shovel is tight").
+- **Rule:** a shop whose items are a ladder of tiers (tools, bags, vehicles) gives the next tier
+  a hero and shows the whole ladder.
+- **Do:** the next tier as a hero (1.11) with a before -> after compare against the current tier
+  (M1) and the one primary buy action under it with its reason when disabled (1.7). The ladder
+  sits beside or under it as a row or column of tier cells (owned, next, locked: 1.13), all
+  visible without scrolling on a PC window. Use a Window size class with real padding (1.14).
+- **Don't:** pack every tier and its stats into one dense list, or squeeze the buy button into a
+  card corner.
+
 ### Checklist before a menu ships
 
 1. No paragraph. At most one line of at most 7 words.
@@ -306,7 +318,8 @@ where every setting is a full-width row in its own colour; `examples/hud-and-set
     (1.22: `HudShell` `liveOps`).
 14. A Settings window is a `SettingsMenu`: one coloured row per setting, icon + title + subtitle +
     switch (1.23).
-15. If a block (docs/BLOCKS.md) draws this screen, the screen is that block filled with the game's
+15. A tiered-upgrade shop has a hero for the next tier, a compare, and the ladder visible (1.24).
+16. If a block (docs/BLOCKS.md) draws this screen, the screen is that block filled with the game's
     data table, not a hand-built copy.
 
 ---
