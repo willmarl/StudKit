@@ -189,51 +189,43 @@ return function(C, ok)
 	end)
 	case("Chevron", function()
 		return e(Chevron, { size = 60, pulse = true })
-	end, function(t, _, device)
-		-- two layers (outline, fill), each a shaft + a clipped head; the outline layer also
-		-- strokes the head's back edge (a bar clipped left of it): 3 strokes, 3 clips
-		local strokes, clips = countType(t, "UIStroke"), Stub.count(t, function(n)
+	end, function(t)
+		-- two uploaded masks (outline under fill), no clips: Roblox turns ClipsDescendants off under
+		-- a rotated ancestor, which showed a rotated arrow's head as a whole diamond
+		local outline, fill = t.children.Outline, t.children.Fill
+		if not (outline and fill and outline.type == "ImageLabel" and fill.type == "ImageLabel") then
+			return false, "not drawn from the outline and fill masks"
+		end
+		local Assets = kit("Core/Assets")
+		if outline.props.Image ~= Assets.chevronOutline or fill.props.Image ~= Assets.chevronFill then
+			return false, "the masks aren't the Assets chevron ids"
+		end
+		if (outline.props.ZIndex or 1) >= (fill.props.ZIndex or 1) then
+			return false, "the outline isn't under the fill"
+		end
+		if not fill.children.Gradient then
+			return false, "the fill has no gradient"
+		end
+		-- the masks overhang the arrow by the same pad on every side and keep the arrow's aspect
+		local w, h = t.props.Size.X.Offset, t.props.Size.Y.Offset
+		local iw, ih = fill.props.Size.X.Offset, fill.props.Size.Y.Offset
+		if iw <= w or ih <= h or math.abs((iw - w) - (ih - h)) > 1.5 then
+			return false, `mask {iw}x{ih} round an arrow {w}x{h}`
+		end
+		local clip = Stub.find(t, function(n)
 			return n.props.ClipsDescendants == true
 		end)
-		if strokes ~= 3 or clips ~= 3 then
-			return false, `strokes {strokes}, clips {clips}`
+		return clip == nil, if clip then "a clip is back (it breaks under rotation)" else nil
+	end)
+	case("Chevron rotated and flipped", function()
+		return e(Chevron, { size = 60, Rotation = 135, flip = true })
+	end, function(t)
+		-- flip = a half turn on top of the Rotation, the gradient turned back so light stays on top
+		local g = t.children.Fill and t.children.Fill.children.Gradient
+		if t.props.Rotation ~= 315 then
+			return false, `Rotation {t.props.Rotation}, want 135 + 180`
 		end
-		-- the outline runs all the way round: the back edge's stroke ends exactly where the
-		-- head's clip starts (x = base) and spans the head's whole height, corners included
-		local h = t.props.Size.Y.Offset
-		local outline = t.children.Outline
-		local head = outline.children.Clip
-		local back = outline.children.BackClip
-		local bar = back and back.children.Back
-		if not (head and back and bar) then
-			return false, "no back edge in the outline layer"
-		end
-		local base = head.props.Position.X.Offset
-		local clipRight = back.props.Position.X.Offset + back.props.Size.X.Offset
-		local barLeft = back.props.Position.X.Offset + bar.props.Position.X.Offset
-		local barTop = back.props.Position.Y.Offset + bar.props.Position.Y.Offset
-		local stroke = bar.children.Stroke.props.Thickness
-		-- (the clip reaches 1 px into the head so the bar overlaps it: Roblox culls a fully
-		-- clipped frame, stroke and all, which left the edge unoutlined in Studio)
-		if barLeft ~= base or clipRight ~= base + 1 or bar.props.Size.X.Offset < 1 then
-			return false, `back edge at {barLeft}, clip ends {clipRight}, head starts {base}`
-		end
-		if barTop ~= 0 or bar.props.Size.Y.Offset ~= h or back.props.Position.Y.Offset > -stroke or back.props.Position.Y.Offset + back.props.Size.Y.Offset < h + stroke then
-			return false, `back edge spans {barTop}..{barTop + bar.props.Size.Y.Offset} of 0..{h}`
-		end
-		if base - back.props.Position.X.Offset < stroke then
-			return false, `back clip {base - back.props.Position.X.Offset} px narrower than the stroke {stroke}`
-		end
-		-- whole screen px: every stroke's design thickness x the UI scale is an integer
-		local scale = if device == "phone" then 52 / 108 else 1
-		local bad = Stub.find(t, function(n)
-			if n.type ~= "UIStroke" then
-				return false
-			end
-			local px = n.props.Thickness * scale
-			return math.abs(px - math.floor(px + 0.5)) > 1e-6 or px < 1
-		end)
-		return bad == nil, if bad then `stroke {bad.props.Thickness} x {scale} isn't whole px` else nil
+		return g ~= nil and g.props.Rotation == 270, `gradient Rotation {g and g.props.Rotation}`
 	end)
 	case("ComparePills", function()
 		return e(ComparePills, {

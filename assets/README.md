@@ -25,6 +25,8 @@ tint them with `ImageColor3`.
 | star.png | `star` | rbxassetid://101417766913161 | gold star |
 | trophy.png | `trophy` | rbxassetid://116187254128138 | gold trophy |
 | plus.png | `plus` | rbxassetid://115112643548574 | white plus |
+| chevron_fill.png | `chevronFill` | rbxassetid://81300701761293 | Primitives/Chevron's shape, white (its UIGradient colours it); `tools/arrows/make_arrows.py` |
+| chevron_outline.png | `chevronOutline` | rbxassetid://70685590332223 | the Chevron grown by its 4 px outline, white (tinted navy under the fill) |
 
 `robux` is Roblox's official Robux icon, `rbxasset://textures/ui/common/robux@3x.png`: it ships with
 the Roblox client (CoreGui draws its prices with it), so no upload is needed and it never goes out of
