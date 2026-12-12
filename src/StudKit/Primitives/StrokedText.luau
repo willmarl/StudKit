@@ -18,7 +18,8 @@ local e = React.createElement
 	  strokeColor, strokeWidth, drop   overrides (design px)
 	  gradientOffset   binding (scrolling rainbow text)
 	  font             Font override
-	  fit              shrink to fit the box, never below 70% (needs a fixed Size); inside a
+	  fitMin           how far fit may shrink (share of TextSize, default 0.7)
+	  fit              shrink to fit the box, never below 70% / fitMin (needs a fixed Size); inside a
 	                   Pressable the cap follows its hover / press scale (the label grows too)
 	  wrap             TextWrapped
 	  TextXAlignment, TextYAlignment, Size, Position, AnchorPoint, LayoutOrder, ZIndex,
@@ -75,7 +76,7 @@ local function StrokedText(props: any)
 			end
 			children.Constraint = e("UITextSizeConstraint", {
 				MaxTextSize = if pressScale then pressScale:map(cap) else cap(1),
-				MinTextSize = math.max(1, math.floor(size * 0.7 * uiScale)),
+				MinTextSize = math.max(1, math.floor(size * (props.fitMin or 0.7) * uiScale)),
 			})
 		end
 		if not isDrop and (gradient or props.gradientOffset) then

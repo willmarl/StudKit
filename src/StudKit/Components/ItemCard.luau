@@ -27,7 +27,7 @@ local Badge = require(script.Parent.Badge)
 local PriceChip = require(script.Parent.PriceChip)
 local IconButton = require(script.Parent.IconButton)
 local MenuLayout = require(script.Parent.Parent.Core.MenuLayout) -- (the sub line's fit)
-local World = require(script.Parent.Parent.Core.World) -- (a shop tag's width: it clears the name)
+local World = require(script.Parent.Parent.Core.World) -- (a shop tag's width: it clears the name and fits the card)
 
 local e = React.createElement
 local PRISMATIC = Color.hexList(Color.PRISMATIC)
@@ -43,7 +43,8 @@ local CLAIMED_FILL = ColorSequence.new(Color3.fromHex("#18343B"), Color3.fromHex
 	props:
 	  name, image (Assets key / id, or an element such as Primitives/ModelView), rarity
 	                (default "Common")
-	  sub           second line ("1 in 1,008", "54%", "x1.08")
+	  sub           second line ("1 in 1,008", "54%", "x1.08"); shop: one gold line over the art's
+	                foot, above the price row (what a pack gives: "+2,500 Coins")
 	  count         number -> "x2" top-right
 	  state         "normal" | "owned" | "equipped" | "locked" | "undiscovered" | "claimed"
 	                | "soldOut" (shop)
@@ -54,7 +55,8 @@ local CLAIMED_FILL = ColorSequence.new(Color3.fromHex("#18343B"), Color3.fromHex
 	  background    "stripes" | "sunburst" | "plain"   (default per preset)
 	  variant       colour override (shop cards by colour instead of rarity)
 	  badge         Badge props overhanging the top-right ({ text = "OP!" }); shop: under the name
-	                line, low enough that a long tilted tag never covers the name
+	                line, low enough that a long tilted tag never covers the name, and with no
+	                TextSize sized so the tilted tag stays inside the card's width (badgeSize)
 	  price         { amount, currency?, style?, format?, old? } PriceChip straddling the bottom edge
 	  selected      white outline (the picked card)
 	  size          Vector2 (default 180 x 210)
@@ -63,6 +65,18 @@ local CLAIMED_FILL = ColorSequence.new(Color3.fromHex("#18343B"), Color3.fromHex
 	  onActivated
 	  Position, AnchorPoint, LayoutOrder, ZIndex
 ]]
+--[[
+	badgeSize(text, size, rotation?) -> TextSize: a shop card's tag at the usual 17% of the card's
+	height, smaller when its tilted box (text width + 12%, the tilt's overhang) would pass the
+	card's width less 16 ("BEST VALUE" ran past a 220-wide card). Never under 12.
+]]
+local function badgeSize(text: string?, size: Vector2, rotation: number?): number
+	local w1 = math.max(World.textWidth(text or "", 1), 0.5)
+	local r = math.rad(math.abs(rotation or 12))
+	local per = w1 * 1.12 * math.cos(r) + 1.15 * math.sin(r) -- (the box's width per px of TextSize)
+	return math.max(12, math.floor(math.min(size.Y * 0.17, (size.X - 16) / per)))
+end
+
 local function ItemCard(props: any)
 	local theme = Provider.useTheme()
 	local glass = theme.preset.recipe == "glass"
@@ -194,6 +208,21 @@ local function ItemCard(props: any)
 				ZIndex = 5,
 			})
 			local sub = if state == "locked" then "Locked" else props.sub
+			if props.sub and shop and state ~= "locked" then
+				-- a shop card's sub: one gold line over the art's foot, above the price row
+				local slot = math.floor(size.X * 0.25)
+				local ts = math.max(18, math.floor(size.Y * 0.1))
+				face.Sub = e(StrokedText, {
+					Text = props.sub,
+					TextSize = ts,
+					AnchorPoint = Vector2.new(0.5, 1),
+					Position = UDim2.new(0.5, 0, 1, -8 - slot - 2),
+					Size = UDim2.new(1, -10, 0, ts + 6),
+					fit = true,
+					style = "gold",
+					ZIndex = 5,
+				})
+			end
 			if sub and not shop then
 				face.Sub = e(StrokedText, {
 					Text = if subFit and sub == props.sub then subFit.text else sub,
@@ -334,7 +363,7 @@ local function ItemCard(props: any)
 					b.AnchorPoint = b.AnchorPoint or Vector2.new(1, 0.5)
 					b.rotation = b.rotation or 12
 				end
-				b.TextSize = b.TextSize or math.floor(size.Y * 0.17)
+				b.TextSize = b.TextSize or (if shop then badgeSize(tostring(b.text or ""), size, b.rotation) else math.floor(size.Y * 0.17))
 				-- (shop: under the name line, over the art's top-right corner. A long tag tilts its
 				-- left end up: its centre goes under the name by the tag's tilted half-height, the
 				-- pulse and the wobble included, so "x2 FIRST BUY" never covers the name)

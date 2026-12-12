@@ -35,6 +35,11 @@ local e = React.createElement
 	  price       { { amount, currency?, onActivated?, old? } } stacked buttons (currency over Robux)
 	  source      "Daily Reward" (pink, where the price would be: it can't be bought here)
 	  selected    white outline (the equipped row in "Currently Using")
+	  wrap        grow to show it all: the sub on up to 3 lines, the chips wrapped
+	              onto as many lines as they need, the row as tall as that (size.Y is the least
+	              height; MenuLayout.listRowFit(size.X, size.Y, props, textSize.lg).height is the
+	              drawn one: give the list item that height). It lays out at size.X, so with a
+	              full-width Size pass size too (its X = the row's real width)
 	  size        Vector2 (default 760 x 200); Size UDim2 (full width: UDim2.new(1, 0, 0, 200))
 	  Position, AnchorPoint, LayoutOrder, ZIndex
 ]]
@@ -43,15 +48,21 @@ local function ListRow(props: any)
 	local size: Vector2 = props.size or Vector2.new(760, 200)
 	local h = if props.Size and props.Size.Y.Offset > 0 then props.Size.Y.Offset else size.Y
 	local glass = theme.preset.recipe == "glass"
-	local iconSize = math.floor(math.min(h * 0.78, 170))
+	local titleSize = theme.textSize.lg
+	-- wrap: every place below comes from the pure layout (a check reads the same numbers)
+	local fit = if props.wrap then MenuLayout.listRowFit(size.X, h, props, titleSize) else nil
+	local iconSize = if fit then fit.iconSize else math.floor(math.min(h * 0.78, 170))
 	local textX = 18 + iconSize + 18
 	local rightShare = 0.27
 	local actions: { any }? = if props.actions and #props.actions > 0 then props.actions elseif props.action then { props.action } else nil
 	local hasRight = actions ~= nil or props.price ~= nil or props.source ~= nil
-	local textRight = if hasRight then UDim.new(1 - rightShare, -textX - 24) else UDim.new(1, -textX - 18)
-	local titleSize = theme.textSize.lg
+	local textRight = if fit then UDim.new(0, fit.textW) elseif hasRight then UDim.new(1 - rightShare, -textX - 24) else UDim.new(1, -textX - 18)
 	local subSize = 32
 	local card = theme.preset.card
+	if fit then
+		h = fit.height
+		size = Vector2.new(size.X, h)
+	end
 
 	local face: any = {}
 	if props.icon then
@@ -74,7 +85,19 @@ local function ListRow(props: any)
 		ZIndex = 4,
 	})
 	y += titleSize + 8
-	if props.sub then
+	if props.sub and fit and fit.sub then
+		face.Sub = e(StrokedText, {
+			Text = fit.sub.text,
+			TextSize = fit.sub.size,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			Position = UDim2.fromOffset(textX, fit.sub.y),
+			Size = UDim2.fromOffset(fit.textW, fit.sub.h),
+			fit = true,
+			ZIndex = 4,
+		})
+		y = fit.chipsY
+	elseif props.sub then
 		face.Sub = e(StrokedText, {
 			Text = props.sub,
 			TextSize = subSize,
@@ -86,7 +109,43 @@ local function ListRow(props: any)
 		})
 		y += subSize + 10
 	end
-	if props.chips then
+	if props.chips and fit then
+		-- wrapped: each chip at its own spot (MenuLayout.chipRows), never past the row
+		local row: any = {}
+		for i, chip in props.chips do
+			local at = fit.chips[i]
+			row["C" .. i] = e("Frame", {
+				AutomaticSize = Enum.AutomaticSize.X,
+				Position = UDim2.fromOffset(at.x, at.y),
+				Size = UDim2.fromOffset(0, MenuLayout.CHIP.h),
+				BackgroundTransparency = 1,
+			}, {
+				Layout = e("UIListLayout", {
+					FillDirection = Enum.FillDirection.Horizontal,
+					VerticalAlignment = Enum.VerticalAlignment.Center,
+					SortOrder = Enum.SortOrder.LayoutOrder,
+					Padding = UDim.new(0, MenuLayout.CHIP.pad),
+				}),
+				Icon = if chip.icon then e(Icon, { image = chip.icon, size = MenuLayout.CHIP.icon, LayoutOrder = 1 }) else nil,
+				Text = e(StrokedText, {
+					Text = chip.text or "",
+					TextSize = MenuLayout.CHIP.text,
+					style = if chip.done then "grey" else "white",
+					AutomaticSize = Enum.AutomaticSize.XY,
+					LayoutOrder = 2,
+				}),
+				Check = if chip.done then e(Icon, { image = "check", size = MenuLayout.CHIP.check, LayoutOrder = 3 }) else nil,
+			})
+		end
+		face.Chips = e("Frame", {
+			Name = "Chips",
+			Position = UDim2.fromOffset(textX, fit.chipsY),
+			Size = UDim2.fromOffset(fit.chipsW, math.max(0, fit.lines * (MenuLayout.CHIP.h + MenuLayout.CHIP.lineGap) - MenuLayout.CHIP.lineGap)),
+			BackgroundTransparency = 1,
+			ZIndex = 4,
+		}, row)
+		y = fit.barY
+	elseif props.chips then
 		local row: any = {
 			Layout = e("UIListLayout", {
 				FillDirection = Enum.FillDirection.Horizontal,
@@ -237,7 +296,8 @@ local function ListRow(props: any)
 		outlineColor = if props.selected then nil elseif glass then card.outlineNeutral else nil,
 		studs = theme.preset.studs.coarseTile,
 		sheen = glass,
-		Size = props.Size or UDim2.fromOffset(size.X, size.Y),
+		-- (wrap: as tall as its content, even with a full-width Size)
+		Size = if props.Size and fit then UDim2.new(props.Size.X.Scale, props.Size.X.Offset, 0, h) else props.Size or UDim2.fromOffset(size.X, size.Y),
 		Position = props.Position,
 		AnchorPoint = props.AnchorPoint,
 		LayoutOrder = props.LayoutOrder,

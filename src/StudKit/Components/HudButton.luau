@@ -24,7 +24,9 @@ local e = React.createElement
 	  size        design px (default layout.nav.size = 108)
 	  badge       "!" / "3" (red dot on the top-right corner) or Badge props table
 	  keybind     "B" (top-left hint)
-	  labelOverhang  how far a long label may spill past the sides (share of size, default 0.36)
+	  labelOverhang  how far a long label may spill past the sides (share of size, default 0.36;
+	                 negative: a box narrower than the button. HudShell passes labelOverhang)
+	  labelFitMin    how far that label may shrink to fit (StrokedText fitMin, default 0.7)
 	  iconScale   icon box as a share of the button (default 0.8)
 	  iconLift    how far the icon pokes above the top edge (share of size, default 0.06)
 	  onActivated, keyCode, disabled
@@ -69,6 +71,7 @@ local function HudButton(props: any)
 					-- the label may overhang the sides a little (long words like "Excavators")
 					Size = UDim2.new(1, math.floor(size * (props.labelOverhang or 0.36)), 0, labelSize + 6),
 					fit = true,
+					fitMin = props.labelFitMin,
 					ZIndex = 4,
 				})
 			end

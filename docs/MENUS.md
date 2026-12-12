@@ -861,6 +861,10 @@ e(FeaturedCard, {
 `price` becomes bare icon + number bottom-right (not a chip straddling the edge), and the whole card is the
 buy button. New states `soon` (a "SOON" tag instead of the price) and `requires` (`requires = "Needs x4"`,
 a neutral tag). Also `source = "Wheel prize"` (a pink gradient source tag where the price goes, 1.16).
+`sub` on a shop card is one gold line over the art's foot, just above the price row: what a pack
+gives ("+2,500 Coins"); a locked card hides it. A `badge` sits under the name line, tilted 12 deg,
+and with no `TextSize` it is sized so the tilted tag stays inside the card's width (17% of the
+card's height, smaller for a long tag: "BEST VALUE" on a 220-wide card), never under 12.
 
 ### 4.11 ListRow (new; M8 / M9 / mail / leaderboards)
 
@@ -874,6 +878,15 @@ e(ListRow, {
 	source = "Daily Reward",
 })
 ```
+
+`wrap = true` grows the row to show everything it says: the sub on up to 3 lines (smaller only when
+3 aren't enough), the chips wrapped onto as many lines as they need (each chip at its own spot,
+never past the row; under the right-hand button(s) they use the whole text width), then the bar
+or status. `size.Y` is the least height; the drawn height is
+`MenuLayout.listRowFit(size.X, size.Y, props, theme.textSize.lg).height`: give the list item that
+height. It lays out at `size.X`, so with a full-width `Size` pass `size` too. Helpers:
+`MenuLayout.chipWidth(chip)`, `MenuLayout.chipRows(chips, width)`, `MenuLayout.CHIP`,
+`MenuLayout.ROW_FIT`.
 
 ### 4.12 PlayerRow (new; M10, leaderboards)
 
@@ -986,12 +999,12 @@ Where the API differs from the sketches:
 | `DetailPanel` | `title, card, **cardHeight**, stats, actions (with `reason`), destructive = { text, icon, onActivated, confirm, **yes, no** }, **buttonHeight**`, `height` (optional: it measures itself), **`minCard`** (the card height it may shrink to before a pill drops, default 72). Pills shorten, then drop from the end, before they reach the buttons; long labels go to two lines (`MenuLayout.pillText`). The card is drawn with `hideName = true` (the title already names it) |
 | `ItemCell` | `name, image, stat = { icon, text }, checked, selected, **selectedVariant** (the window's hue), state ("locked" "undiscovered"), count, tag (string or Badge props), **new**, **rarity / variant**, **hideName**, size (120 x 124), onActivated`. Corners: the check on the top-right corner (overhanging 30%, inside a grid gap), the count or the "!" inside the top-left; the name line fits between them, or drops below them (full width) when both are taken or it is too long; the tag sits inside the left edge over the art. A name that would shrink under 85% wraps onto two lines (`MenuLayout.nameFit`) and the art moves down. Size cells with `MenuLayout.fitCell` so a grid has no ragged edge, and take the column count from `MenuLayout.readableColumns` (the phone text floor) |
 | `FeaturedCard` | `name, image, variant, sunburst, stats, stock = { remaining, max, note }`, **`endsAt`** (a countdown instead of stock), `price, onBuy, onGift, state ("soldOut" "owned"), ownedAction`, **`badge`**, **`Size`** (UDim2: as wide as a scroll) |
-| `ItemCard` shop | `layout = "shop", onGift, price, state = "owned" / **"soldOut"**, soon, requires, source` |
+| `ItemCard` shop | `layout = "shop", onGift, price, state = "owned" / **"soldOut"**, soon, requires, source`, **`sub`** (one gold line above the price row), `badge` (sized to stay inside the card) |
 | `ItemCard` | **`minText`** (design px, `MenuLayout.minText(scale)`): the name and sub line never draw under it; the sub wraps onto up to three lines (`MenuLayout.wrapText`) and the art moves up |
 | `CurrencyCounter` | **`wholeTap`** (with `onPlus`): the whole counter plus **`hitPad`** (16) px round it is one tap target (the "+" alone is about 15 px on a small phone) |
 | `ToastStack` | `align = "right"`, `maxWidth` (`fitScale`), **`maxHeight`** (with maxWidth: a taller kind shrinks to the band, `ToastStack.height` / `heightScale`) |
 | `ScrollGrid` | `sections = { { title, hero, items, cell } }`, **`empty`**; columns via `MenuLayout.gridColumns(width, cell.X, gap, padding, scrollbar)`, cells that fill a width via `MenuLayout.fitCell` |
-| `ListRow` | `tone, icon, title, sub, progress = { current, max, label, variant }, status, **statusStyle**, chips, action (with `reason`), price = { { amount, currency, onActivated, old } }, source, **selected**, size / Size` |
+| `ListRow` | `tone, icon, title, sub, progress = { current, max, label, variant }, status, **statusStyle**, chips, action (with `reason`), price = { { amount, currency, onActivated, old } }, source, **selected**, **wrap** (grow to show it all: `MenuLayout.listRowFit`), size / Size` |
 | `PlayerRow` | `userId, displayName, name, **image** (override: bots, previews), rank, value = { icon, text, style }, action = { text, variant ("cta"), onActivated, disabled, reason / caption }, tone, **you**, size / Size` |
 | `DayCard` / `RewardCalendar` | DayCard: `label, reward, image, variant, state ("claimable" "claimed" "upcoming" **"missed"**), grand, unlocksAt, onClaim, size, **now**`. RewardCalendar: `days, today, claimed = { [i] = true }, nextAt` (when day today + 1 unlocks; later days +1 day each), `grand, onClaim(i), **size** (the grid's px), gap, now` |
 | `KeyTile` | **`letter`** (React keeps `key` for itself), `label, keyCode, icon` (shown on touch, where the letter hides), `variant, selected, disabled, tag, size (119)` |

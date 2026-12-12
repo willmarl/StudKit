@@ -771,4 +771,181 @@ return function(C, ok)
 		local need = ML.titleMin("Inventory", titleSize)
 		return room >= need and has(t, "1,350,000"), `room {room} < {need}`
 	end)
+
+	------------------------------------------------------------------------------
+	-- nav labels that shrink further (HudButton labelFitMin -> StrokedText fitMin, STYLE 5)
+	------------------------------------------------------------------------------
+	local HudButton = kit("Components/HudButton")
+	local StrokedText = kit("Primitives/StrokedText")
+	local function minTextOf(node)
+		local found = Stub.find(node, function(n)
+			return n.type == "UITextSizeConstraint"
+		end)
+		return found and found.props.MinTextSize
+	end
+	case("StrokedText fitMin lowers fit's floor (default 70%)", function()
+		return e("Frame", {}, {
+			A = e(StrokedText, { Text = "Seventy", TextSize = 40, fit = true, Size = UDim2.fromOffset(100, 46) }),
+			B = e(StrokedText, { Text = "Half", TextSize = 40, fit = true, fitMin = 0.5, Size = UDim2.fromOffset(100, 46) }),
+		})
+	end, function(t, _, device)
+		local sc = C.scaleValue(device)
+		local a, b = minTextOf(faceOf(t, "Seventy")), minTextOf(faceOf(t, "Half"))
+		local wantA, wantB = math.max(1, math.floor(40 * 0.7 * sc.scale)), math.max(1, math.floor(40 * 0.5 * sc.scale))
+		return a == wantA and b == wantB, `min {a}/{wantA}, {b}/{wantB}`
+	end)
+	case("HudButton labelOverhang + labelFitMin reach the label", function()
+		return e(HudButton, { label = "Wardrobe", icon = "shop", variant = "gold", size = 108, labelOverhang = -0.1, labelFitMin = 0.5 })
+	end, function(t, _, device)
+		local sc = C.scaleValue(device)
+		local label = faceOf(t, "Wardrobe")
+		if not label then
+			return false, "no label"
+		end
+		local w = label.props.Size
+		local min = minTextOf(label)
+		return w.X.Scale == 1 and w.X.Offset == math.floor(108 * -0.1) and min == math.max(1, math.floor(31 * 0.5 * sc.scale)), `box {w.X.Scale} {w.X.Offset}, min {min}`
+	end)
+	case("HudButton without labelFitMin keeps fit's 70%", function()
+		return e(HudButton, { label = "Shop", icon = "shop", variant = "gold", size = 108 })
+	end, function(t, _, device)
+		local sc = C.scaleValue(device)
+		local min = minTextOf(faceOf(t, "Shop"))
+		return min == math.max(1, math.floor(31 * 0.7 * sc.scale)), tostring(min)
+	end)
+
+	------------------------------------------------------------------------------
+	-- ListRow wrap (MenuLayout.listRowFit / chipRows / chipWidth)
+	------------------------------------------------------------------------------
+	local CH = ML.CHIP
+	do
+		local chips = {}
+		for i = 1, 7 do
+			table.insert(chips, { icon = "coin", text = "+" .. (i * 250) .. " Coins", done = i % 3 == 0 })
+		end
+		local placed, lines = ML.chipRows(chips, 300)
+		local inside, ordered = true, true
+		for i, at in placed do
+			inside = inside and at.x >= 0 and at.x + at.w <= 300 and at.w == ML.chipWidth(chips[i]) and at.y == (at.line - 1) * (CH.h + CH.lineGap)
+			if i > 1 then
+				local p = placed[i - 1]
+				ordered = ordered and (at.line == p.line and at.x == p.x + p.w + CH.gap or at.line == p.line + 1 and at.x == 0)
+			end
+		end
+		ok(lines > 1 and inside and ordered, "MenuLayout.chipRows: left to right, a chip that would pass the width starts the next line", `{lines} lines`)
+		local _, none = ML.chipRows({}, 300)
+		ok(none == 0, "MenuLayout.chipRows: no chips, no lines")
+		local wide = ML.chipRows({ { text = string.rep("W", 40) } }, 100)
+		ok(wide[1].x == 0 and wide[1].line == 1, "MenuLayout.chipRows: a chip wider than the row still starts it")
+		ok(ML.chipWidth({ text = "x" }) < ML.chipWidth({ text = "x", icon = "coin" }) and ML.chipWidth({ text = "x", icon = "coin" }) < ML.chipWidth({ text = "x", icon = "coin", done = true }), "MenuLayout.chipWidth: the icon and the check add their width")
+		local plain = ML.listRowFit(760, 200, { title = "T" }, 48)
+		ok(plain.height == 200 and plain.lines == 0 and plain.sub == nil, "MenuLayout.listRowFit: a short row keeps its least height")
+		local long = ML.listRowFit(760, 200, { title = "T", sub = string.rep("Collect every shiny pebble ", 6), chips = chips, progress = { current = 1, max = 2 }, action = { text = "Go" } }, 48)
+		ok(long.height > 200 and long.sub.lines <= ML.ROW_FIT.subLines and long.lines >= 2 and long.barY == long.chipsY + long.lines * (CH.h + CH.lineGap), "MenuLayout.listRowFit: a long row grows (sub <= 3 lines, chips wrapped, then the bar)", `{long.height} {long.sub.lines} {long.lines}`)
+		local priced = ML.listRowFit(760, 200, { title = "T", chips = chips, price = { { amount = 5 } } }, 48)
+		ok(priced.chipsW == priced.textW, "MenuLayout.listRowFit: a price stack keeps the chips in the text column")
+		local under = ML.listRowFit(760, 120, { title = "T", sub = string.rep("Collect every shiny pebble ", 6), chips = chips, action = { text = "Go" } }, 48)
+		ok(under.chipsW == 760 - under.textX - 18, "MenuLayout.listRowFit: chips below the button use the whole width", `{under.chipsW}`)
+
+		local SUB = "Collect every shiny pebble in the cave, then bring them all back to the camp before dark"
+		local function rowProps(extra)
+			local p = { tone = "blue", icon = "trophy", title = "Collector", sub = SUB, chips = chips, progress = { current = 3, max = 10 }, action = { text = "Claim" }, wrap = true, size = V2.new(760, 200) }
+			for k, v in extra or {} do
+				p[k] = v
+			end
+			return p
+		end
+		local function checkWrap(t, preset, full)
+			local th = kit("Core/Theme").build(preset)
+			local fit = ML.listRowFit(760, 200, rowProps(), th.textSize.lg)
+			local size = t.props.Size
+			if size.Y.Offset ~= fit.height or fit.height <= 200 then
+				return false, `height {size.Y.Offset} / {fit.height}`
+			end
+			if full and size.X.Scale ~= 1 then
+				return false, "lost the full width"
+			end
+			local chipsFrame = Stub.find(t, function(n)
+				return n.props.Name == "Chips"
+			end)
+			if not chipsFrame then
+				return false, "no Chips"
+			end
+			local n = 0
+			for _, c in chipsFrame.children do
+				n += 1
+				local x = c.props.Position.X.Offset
+				if x < 0 or x > fit.chipsW then
+					return false, `chip at {x} past {fit.chipsW}`
+				end
+			end
+			for i = 1, #chips do
+				if not has(t, chips[i].text) then
+					return false, "missing " .. chips[i].text
+				end
+			end
+			local sub = faceOf(t, "Collect")
+			local _, breaks = string.gsub(sub and sub.children.Face.props.Text or "", "\n", "")
+			return n == #chips and sub ~= nil and breaks >= 1 and has(t, "Claim") and has(t, "3/10"), `{n} chips, {breaks} breaks`
+		end
+		case("ListRow wrap grows to show it all", function()
+			return e(ListRow, rowProps())
+		end, function(t, preset)
+			return checkWrap(t, preset, false)
+		end)
+		case("ListRow wrap with a full-width Size grows too", function()
+			return e(ListRow, rowProps({ Size = UDim2.new(1, 0, 0, 200) }))
+		end, function(t, preset)
+			return checkWrap(t, preset, true)
+		end)
+		case("ListRow without wrap keeps its height", function()
+			return e(ListRow, rowProps({ wrap = false }))
+		end, function(t)
+			return t.props.Size.Y.Offset == 200, tostring(t.props.Size.Y.Offset)
+		end)
+	end
+
+	------------------------------------------------------------------------------
+	-- ItemCard shop: the gold sub line, a tag that stays inside the card
+	------------------------------------------------------------------------------
+	case("ItemCard shop sub is one gold line above the price", function()
+		return e(ItemCard, { layout = "shop", name = "Coin Pack", sub = "+2,500 Coins", price = { amount = 99 }, size = V2.new(220, 260) })
+	end, function(t)
+		local sub = faceOf(t, "+2,500 Coins")
+		if not sub then
+			return false, "no sub"
+		end
+		local slot = math.floor(220 * 0.25)
+		local gold = Stub.find(sub, function(n)
+			return n.type == "UIGradient"
+		end) ~= nil
+		return sub.props.Position.Y.Scale == 1 and sub.props.Position.Y.Offset == -8 - slot - 2 and gold and has(t, "99"), "position / style"
+	end)
+	case("ItemCard shop locked hides the sub", function()
+		return e(ItemCard, { layout = "shop", name = "Coin Pack", sub = "+2,500 Coins", state = "locked", price = { amount = 99 }, size = V2.new(220, 260) })
+	end, function(t)
+		return none(t, { "+2,500 Coins" })
+	end)
+	local function tagSize(t, text)
+		local n = Stub.find(t, function(n)
+			return n.type == "TextLabel" and n.props.Text == text
+		end)
+		return n and n.props.TextSize
+	end
+	case("ItemCard shop tag stays inside the card", function()
+		return e("Frame", {}, {
+			Long = e(ItemCard, { layout = "shop", name = "Mega Pack", badge = { text = "BEST VALUE" }, price = { amount = 499 }, size = V2.new(220, 260) }),
+			Short = e(ItemCard, { layout = "shop", name = "Mini Pack", badge = { text = "NEW" }, price = { amount = 49 }, size = V2.new(220, 260) }),
+			Set = e(ItemCard, { layout = "shop", name = "Set Pack", badge = { text = "BEST VALUE", TextSize = 50 }, price = { amount = 49 }, size = V2.new(220, 260) }),
+		})
+	end, function(t)
+		local long, short = tagSize(t.children.Long, "BEST VALUE"), tagSize(t.children.Short, "NEW")
+		local set = tagSize(t.children.Set, "BEST VALUE")
+		if not (long and short and set) then
+			return false, "missing a tag"
+		end
+		local r = math.rad(12)
+		local tilted = World.textWidth("BEST VALUE", long) * 1.12 * math.cos(r) + long * 1.15 * math.sin(r)
+		return long < math.floor(260 * 0.17) and long >= 12 and tilted <= 220 - 16 and short == math.floor(260 * 0.17) and set == 50, `long {long} ({tilted} px tilted), short {short}, set {set}`
+	end)
 end

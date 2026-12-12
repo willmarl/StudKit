@@ -277,6 +277,93 @@ function MenuLayout.rowActions(height: number, count: number): { { y: number, h:
 	return out
 end
 
+--[[
+	A ListRow that grows to show everything it says (ListRow `wrap = true`).
+	chipWidth(chip) -> design px   one reward chip { text, icon?, done? }: icon, text, check;
+	                               the text from World.textWidth with CHIP.margin (the estimate
+	                               runs ~6% short on the heavy font: measured in Studio)
+	chipRows(chips, width) -> ({ { x, y, w, line } }, lines)   left to right, a chip that would
+	                               pass `width` starts the next line (a chip never sits past it)
+	listRowFit(width, minH, row, titleSize) -> fit   the row's layout, top to bottom: the title,
+	    the sub wrapped onto up to 3 lines (smaller only when 3 aren't enough), the chips
+	    wrapped onto as many lines as they need, then the bar or status. The icon is sized from
+	    minH; the row is at least minH tall and as tall as its content (+ ROW_FIT.bottom).
+	    Chips under the right-hand button(s) use the row's whole text width; a price stack or a
+	    source badge (centred on the row) keeps them in the text column.
+	    fit = { height, iconSize, textX, textW, title = { y, h }, sub = { text, size, lines, y, h }?,
+	            chipsY, chipsW, chips = { { x, y, w, line } }, lines, barY, barH }
+]]
+MenuLayout.CHIP = { text = 26, icon = 38, check = 30, pad = 4, gap = 14, h = 40, lineGap = 6, margin = 1.12 }
+MenuLayout.ROW_FIT = { rightShare = 0.27, sub = 32, subMargin = 1.1, subLines = 3, bar = 52, status = 38, bottom = 12, captionBelow = 14 }
+
+function MenuLayout.chipWidth(chip: any): number
+	local C = MenuLayout.CHIP
+	local w = World.textWidth(tostring(chip.text or ""), C.text) * C.margin
+	if chip.icon ~= nil then
+		w += C.icon + C.pad
+	end
+	if chip.done then
+		w += C.pad + C.check
+	end
+	return math.ceil(w)
+end
+
+function MenuLayout.chipRows(chips: { any }, width: number): ({ { x: number, y: number, w: number, line: number } }, number)
+	local C = MenuLayout.CHIP
+	local out = {}
+	local x, line = 0, 1
+	for i, chip in chips do
+		local w = MenuLayout.chipWidth(chip)
+		if x > 0 and x + w > width then
+			line += 1
+			x = 0
+		end
+		out[i] = { x = x, y = (line - 1) * (C.h + C.lineGap), w = w, line = line }
+		x += w + C.gap
+	end
+	return out, if #chips == 0 then 0 else line
+end
+
+function MenuLayout.listRowFit(width: number, minH: number, row: any, titleSize: number): any
+	local F = MenuLayout.ROW_FIT
+	local C = MenuLayout.CHIP
+	local iconSize = math.floor(math.min(minH * 0.78, 170))
+	local textX = 18 + iconSize + 18
+	local actions = if row.actions and #row.actions > 0 then row.actions elseif row.action then { row.action } else nil
+	local hasRight = actions ~= nil or row.price ~= nil or row.source ~= nil
+	local textW = if hasRight then math.floor(width * (1 - F.rightShare)) - textX - 24 else width - textX - 18
+	local fullW = width - textX - 18
+	local fit: any = { iconSize = iconSize, textX = textX, textW = textW }
+	local y = 10
+	fit.title = { y = y, h = titleSize + 8 }
+	y += titleSize + 8
+	if row.sub then
+		local wr = MenuLayout.wrapText(tostring(row.sub), F.sub, textW / F.subMargin, F.subLines)
+		local h = wr.lines * math.ceil(wr.size * MenuLayout.LINE_HEIGHT) + 4
+		fit.sub = { text = wr.text, size = wr.size, lines = wr.lines, y = y, h = h }
+		y += h + 4
+	end
+	-- the chips: the whole width once they are under the button(s) and the caption under them
+	local beside = row.price ~= nil or row.source ~= nil
+	if actions and not beside then
+		local R = MenuLayout.ROW_ACTION
+		local n = #actions
+		local bottom = R.pad + n * R.height + (n - 1) * R.gap + F.captionBelow
+		beside = y < bottom
+	end
+	fit.chipsY = y
+	fit.chipsW = if beside then textW else fullW
+	local placed, lines = MenuLayout.chipRows(row.chips or {}, fit.chipsW)
+	fit.chips = placed
+	fit.lines = lines
+	y += lines * (C.h + C.lineGap)
+	fit.barY = y
+	fit.barH = if row.progress then F.bar elseif row.status then F.status else 0
+	y += fit.barH
+	fit.height = math.max(minH, math.ceil(y + F.bottom))
+	return fit
+end
+
 --------------------------------------------------------------------------------
 -- Fitting text and stacks into short boxes (a phone's short canvas)
 --------------------------------------------------------------------------------

@@ -32,6 +32,7 @@ local Packages = require(script.Parent.Parent.Packages)
 local React = Packages.React
 local Provider = require(script.Parent.Parent.Core.Provider)
 local Theme = require(script.Parent.Parent.Core.Theme)
+local Scale = require(script.Parent.Parent.Core.Scale)
 local HudLayout = require(script.Parent.Parent.Core.HudLayout)
 local MenuLayout = require(script.Parent.Parent.Core.MenuLayout)
 local HudButton = require(script.Parent.Parent.Components.HudButton)
@@ -387,6 +388,67 @@ local function at(r: Rect): UDim2
 end
 
 --[[
+	Nav labels that never run into each other (from a playtest: a long label over its neighbour's
+	read "Build-Of" / "/ardrobe" while a window was open).
+	labelOverhang(cells, i, room?) -> how far nav cell i's label box may spill past its sides
+	    (HudButton labelOverhang, a share of its width): HudButton's default 0.36, but never into
+	    the label of a neighbour in the same row. Without `room` it is half the gap each side (the
+	    boxes only). With `room` = { hover = the preset's hoverScale, stroke = the label's stroke
+	    width } the two labels stay apart for real: the gap holds both spills, each label's stroke
+	    (drawn outside the text), LABEL_SPACE px between the strokes, and a hovered neighbour
+	    growing about its centre (the nav button whose window was just opened stays hovered under
+	    the mouse). The result may be negative (a box narrower than its cell), never under
+	    LABEL_MIN; the label shrinks to fit it (labelFitMin).
+	labelRoom(theme, w, sc?) -> the room HudShell passes for a nav cell w wide; with the scale
+	    context (Provider.useScale()) the stroke is the drawn one in design px (StrokedText's
+	    Scale.crisp: strokes keep their screen px when the HUD scales down, so a phone's label
+	    stroke is wider in design px than at 1080).
+	labelSize(w) -> HudButton's label size on a button w wide (0.29 x w, at least 20).
+	labelFitMin(labelSize, scale) -> how far a nav label may shrink to fit its box: StrokedText's
+	    usual 70%, lower only as far as the text stays at the readable floor
+	    (MenuLayout.MIN_TEXT_PX screen px), and never under half.
+]]
+HudShell.LABEL_OVERHANG = 0.36
+HudShell.LABEL_MIN = -0.2
+HudShell.LABEL_SPACE = 4 -- design px left between two neighbours' strokes
+function HudShell.labelOverhang(cells: { Rect }, i: number, room: { hover: number?, stroke: number? }?): number
+	local r = cells[i]
+	local gap = math.huge
+	for k, o in cells do
+		if k ~= i and math.abs(o.y - r.y) < 1 then
+			local g = if o.x >= r.x then o.x - (r.x + r.w) else r.x - (o.x + o.w)
+			gap = math.min(gap, math.max(0, g))
+		end
+	end
+	if gap == math.huge or r.w <= 0 then
+		return HudShell.LABEL_OVERHANG
+	end
+	local grow = ((room and room.hover or 1) - 1) / 2
+	local stroke = room and room.stroke or 0
+	local space = if room then HudShell.LABEL_SPACE else 0
+	local ov = (gap - 2 * stroke - space - grow * r.w) / (r.w * (1 + grow))
+	return math.clamp(ov, HudShell.LABEL_MIN, HudShell.LABEL_OVERHANG)
+end
+
+function HudShell.labelSize(w: number): number
+	return math.max(20, math.floor(w * 0.29))
+end
+
+function HudShell.labelRoom(theme: any, w: number, sc: { scale: number, touch: boolean? }?): { hover: number, stroke: number }
+	local stroke = theme:textStroke(HudShell.labelSize(w))
+	if sc and sc.scale and sc.scale > 0 then
+		local preset = theme.preset
+		local keep = if sc.touch and preset.strokeKeepTouch then preset.strokeKeepTouch else preset.strokeKeep
+		stroke = math.max(stroke, Scale.crisp(stroke, sc.scale, preset.minStroke or 1, keep))
+	end
+	return { hover = theme.preset.hoverScale or 1, stroke = stroke }
+end
+
+function HudShell.labelFitMin(labelSize: number, scale: number): number
+	return math.clamp(MenuLayout.MIN_TEXT_PX / (labelSize * scale), 0.5, 0.7)
+end
+
+--[[
 	props: counters, nav, liveOps, toggles, gear (false = none), hidden = { nav, topRight,
 	counters, liveOps }, ZIndex. Entries:
 	  counters { id, icon, value, style?, format?, onPlus? }
@@ -442,6 +504,8 @@ function HudShell.Block(props: any)
 				icon = "plus",
 				variant = "dark",
 				size = r.w,
+				labelOverhang = HudShell.labelOverhang(l.nav.cells, i, HudShell.labelRoom(theme, r.w, sc)),
+				labelFitMin = HudShell.labelFitMin(HudShell.labelSize(r.w), sc.scale),
 				badge = if hiddenBadge then badgeOf(true) else nil,
 				Position = at(r),
 				ZIndex = props.ZIndex,
@@ -457,6 +521,8 @@ function HudShell.Block(props: any)
 					icon = item.icon,
 					variant = item.variant,
 					size = r.w,
+					labelOverhang = HudShell.labelOverhang(l.nav.cells, i, HudShell.labelRoom(theme, r.w, sc)),
+					labelFitMin = HudShell.labelFitMin(HudShell.labelSize(r.w), sc.scale),
 					badge = badgeOf(item.badge),
 					Position = at(r),
 					ZIndex = props.ZIndex,

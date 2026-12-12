@@ -228,7 +228,9 @@ the animated rainbow.
   `#170607`, orange `#FFC400 -> #FF8E00`, pink `#FF4D94 -> #FF035C`, purple, silver, error `#FF5C5C`
   / `#46080C`, warning `#FFA200`, success `#39E50C` / `#002500`, info white / `#005A87`.
 - Text never overflows. Use `fit` to shrink it to fit, but never below 70%. Siblings in one row use
-  one fixed size (game 3's weak spot was a different TextScaled size on every label).
+  one fixed size (game 3's weak spot was a different TextScaled size on every label). The one
+  exception is the left nav's labels (below): they may go lower (`fitMin`), never under the 11 px
+  screen floor or half their size.
 
 ### 4.4 Spacing, sizes, z-order
 
@@ -280,6 +282,13 @@ Canvas 1920 x 1080. The positions are in `Theme.layout`, and the gallery's **Hud
 - **Align columns:** bar width equals buy-row width, the right squares' bottom lines up with the nav
   grid's bottom, and the gaps are the same both ways.
 - **Mode changes reuse slots** (FIGHT becomes RETURN in the same place and size, with a new colour).
+- **Nav labels never touch.** A nav label may overhang its button (up to 36% of its width), but
+  never so far that it reaches a neighbour's label in the same row. Each label's width leaves room
+  for its own outline, a 4 px space and a hovered neighbour growing by the preset's hover scale (6%
+  Toy, 10% Glass: the button a window was opened from stays hovered under the mouse). A label
+  that doesn't fit shrinks, down to the 11 px screen floor or half its size, whichever is bigger
+  (`HudShell.labelOverhang` / `labelFitMin`; from a playtest where "Build-Off" and "Wardrobe"
+  read "Build-Of" and "/ardrobe" with a window open).
 - **No hotkeys on side menus**: the persistent left / right nav of HUD buttons has
   no key chips and no key bindings (no `keybind` / `keyCode` on its `HudButton`s). Hotkeys belong to
   the open window's own actions (docs/MENUS.md 1.20). Tool and mode buttons may keep a key hint.

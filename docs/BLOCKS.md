@@ -113,7 +113,11 @@ e(HudShell.Block, {
 - **nav** `{ id, label, icon, variant, badge?, onActivated }`: `HudButton`s in the left grid, 2
   columns. Desktop: up to 6 (2 x 3); with more, 5 and a "More" that pages through the rest.
   Touch: 2 x 2 (3 and "More" past 4). "More" carries a "!" when a hidden item has one.
-  Neighbouring buttons never share a hue.
+  Neighbouring buttons never share a hue. Labels never touch (STYLE 5, "Nav labels never
+  touch"): each button gets `labelOverhang = HudShell.labelOverhang(cells, i,
+  HudShell.labelRoom(theme, w, sc))` (its drawn outline, `LABEL_SPACE` 4 px and a hovered neighbour fit in
+  the gap; never under `LABEL_MIN` -0.2) and `labelFitMin = HudShell.labelFitMin(labelSize,
+  scale)` (shrink to the 11 px screen floor, never under half).
 - **liveOps** `{ id, label, icon, badge?, tooltip?, onActivated }`: bare, labelled `IconButton`s
   (no plate), 84 design px: Daily, Spin!, an event, free rewards. `badge = true` or `"!"` is the
   red "!" dot; a number shows the number.
@@ -128,7 +132,9 @@ e(HudShell.Block, {
   nav = { cells, rect, slots, perPage, pages }, liveOps, toggles, gear, row, rowInBar, tap, thumb,
   fits }`, `topRight(design, safe, scale, touch, nLive, nToggles, hasGear, opts?)` -> `{ gear,
   toggles, liveOps, row, inBar }`, `rects(layout)`, `fits(layout, sc)`, `sizes(scale, touch)`,
-  `topbarLeft(sc)`, `badgeOf(badge)`.
+  `topbarLeft(sc)`, `badgeOf(badge)`, and the nav-label fit: `labelOverhang(cells, i, room?)`,
+  `labelRoom(theme, w, sc?)` -> `{ hover, stroke }` (with `sc` the drawn stroke, `Scale.crisp`), `labelSize(w)`, `labelFitMin(labelSize, scale)`,
+  `LABEL_OVERHANG` (0.36), `LABEL_MIN` (-0.2), `LABEL_SPACE` (4).
 - **The top bar rule.** Roblox's top bar is the top 58 raw px of the screen. Roblox's own buttons
   sit at its left end only, up to `Provider.useScale().topbarLeft` (`HudShell.TOPBAR_LEFT_FALLBACK`
   = 260 raw px when it's unknown). The rest of the band is free, so the top-right row sits in the

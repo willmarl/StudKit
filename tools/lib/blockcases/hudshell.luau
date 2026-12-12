@@ -277,4 +277,143 @@ return function(C, ok)
 		local badgeTop = live.y + 2 - math.floor(live.w * 0.32) / 2
 		ok(badgeTop >= 8, `HudShell {d[1]}: the live-ops "!" badge keeps off the top edge`, tostring(badgeTop))
 	end
+
+	------------------------------------------------------------------------------
+	-- nav labels never touch (STYLE 5): each label's width leaves room for its drawn outline,
+	-- LABEL_SPACE and a hovered neighbour (the button a window was opened from stays hovered); a
+	-- label shrinks to fit, never under the 11 px screen floor or half its size
+	------------------------------------------------------------------------------
+	local World = kit("Core/World")
+	local H = HudShell
+	local A, B = { x = 0, y = 0, w = 108, h = 108 }, { x = 122, y = 0, w = 108, h = 108 }
+	ok(H.labelOverhang({ A }, 1) == H.LABEL_OVERHANG and H.LABEL_OVERHANG == 0.36, "HudShell.labelOverhang: no neighbour = HudButton's default 0.36")
+	ok(math.abs(H.labelOverhang({ A, B }, 1) - 14 / 108) < 1e-6, "HudShell.labelOverhang: boxes only, a 14 px gap on a 108 cell = 14/108")
+	ok(H.labelOverhang({ A, { x = 0, y = 122, w = 108, h = 108 } }, 1) == H.LABEL_OVERHANG, "HudShell.labelOverhang: a cell in another row is no neighbour")
+	ok(
+		math.abs(H.labelOverhang({ A, B }, 1, { hover = 1.06, stroke = 3 }) - (14 - 6 - H.LABEL_SPACE - 0.03 * 108) / (108 * 1.03)) < 1e-6,
+		"HudShell.labelOverhang with room: both strokes, LABEL_SPACE and a 6% hover fit in the gap"
+	)
+	ok(H.labelOverhang({ A, { x = 108, y = 0, w = 108, h = 108 } }, 1, { hover = 1.1, stroke = 20 }) == H.LABEL_MIN, "HudShell.labelOverhang: no gap left, never under LABEL_MIN")
+	ok(H.labelOverhang({ B, A }, 1, { hover = 1.06, stroke = 3 }) == H.labelOverhang({ A, B }, 1, { hover = 1.06, stroke = 3 }), "HudShell.labelOverhang: the same room from either side")
+	ok(H.labelSize(108) == 31 and H.labelSize(52) == 20, "HudShell.labelSize = HudButton's label (0.29 x w, >= 20)", `{H.labelSize(108)} {H.labelSize(52)}`)
+	do
+		local good, why = true, ""
+		for _, size in { 20, 24, 31, 40 } do
+			for _, s in { 0.3, 0.42, 0.5, 0.75, 1, 1.4 } do
+				local m = H.labelFitMin(size, s)
+				-- (never above StrokedText's 70%; under it only down to the floor, and never under half)
+				local inRange = m >= 0.5 - 1e-9 and m <= 0.7 + 1e-9
+				local atFloor = m >= 0.7 - 1e-9 or m <= 0.5 + 1e-9 or math.abs(size * m * s - MenuLayout.MIN_TEXT_PX) < 1e-6
+				if not (inRange and atFloor) then
+					good, why = false, `size {size} scale {s}: {m}`
+				end
+			end
+		end
+		ok(good, "HudShell.labelFitMin: 0.5..0.7, at the 11 px screen floor or half", why)
+	end
+	for _, preset in { "Toy", "Glass" } do
+		local th = Theme.build(preset)
+		local plain = H.labelRoom(th, 108)
+		ok(plain.hover == th.preset.hoverScale and plain.stroke == th:textStroke(31), `HudShell.labelRoom ({preset}): the preset's hover, the label's stroke`)
+		-- a phone: strokes keep their screen px, so the drawn stroke is wider in design px
+		local phone = scOf(V2.new(844, 390), true, nil)
+		local keep = th.preset.strokeKeepTouch or th.preset.strokeKeep
+		local drawn = Scale.crisp(th:textStroke(31), phone.scale, th.preset.minStroke or 1, keep)
+		local r = H.labelRoom(th, 108, phone)
+		ok(math.abs(r.stroke - math.max(th:textStroke(31), drawn)) < 1e-9 and r.stroke >= plain.stroke, `HudShell.labelRoom ({preset}, phone): the drawn stroke`, `{r.stroke} vs {drawn}`)
+	end
+	ok(theme.preset.hoverScale == 1.06, "Toy hovers 6% (the room labelRoom leaves)")
+
+	-- every device x data set x preset: no two labels touch, strokes and a hovered neighbour
+	-- included, and every label fits above its floor. World.textWidth runs ~5% short of Studio's
+	-- TextBounds on the heavy font: FONT_MARGIN.
+	local FONT_MARGIN = 1.08
+	local LONG = { counters = REAL.counters, nav = {}, liveOps = REAL.liveOps, toggles = REAL.toggles, gear = REAL.gear }
+	for i, label in { "Build-Off", "Wardrobe", "Upgrades", "Rebirths", "Workshop", "Inventory", "Trophies", "Missions" } do
+		table.insert(LONG.nav, { id = "l" .. i, label = label, icon = "shop", variant = "gold" })
+	end
+	local function extent(a, s)
+		local half = a.half * s + a.stroke
+		return { x = a.cx - half, y = a.y, w = 2 * half, h = a.h }
+	end
+	for _, preset in { "Toy", "Glass" } do
+		local th = Theme.build(preset)
+		local hover = th.preset.hoverScale or 1
+		for _, d in DEVICES do
+			local name, vp, touch = d[1], d[2], d[3]
+			local sc = scOf(vp, touch, nil)
+			for setName, props in { dummy = {}, real = REAL, heavy = HEAVY, long = LONG } do
+				local data = H.resolve(props)
+				local l = H.layout(sc, th, data)
+				local labels, low, clash, clashHover = {}, {}, {}, {}
+				for i, r in l.nav.cells do
+					local slot = l.nav.slots[i]
+					local label = if slot == "more" then "More" else (data.nav[slot] and data.nav[slot].label)
+					if label then
+						local room = H.labelRoom(th, r.w, sc)
+						local w = r.w * (1 + H.labelOverhang(l.nav.cells, i, room))
+						local size = H.labelSize(r.w)
+						local need = World.textWidth(label, size) * FONT_MARGIN
+						local fit = math.min(1, w / need)
+						table.insert(labels, { cx = r.x + r.w / 2, y = r.y, h = r.h, half = math.min(w, need * fit) / 2, stroke = room.stroke, label = label })
+						local floor = H.labelFitMin(size, sc.scale)
+						if fit < floor then
+							table.insert(low, `{label} {string.format("%.2f < %.2f", fit, floor)}`)
+						end
+					end
+				end
+				for a = 1, #labels do
+					for b = a + 1, #labels do
+						local P, Q = labels[a], labels[b]
+						if HudLayout.overlaps(extent(P, 1), extent(Q, 1)) then
+							table.insert(clash, `{P.label} / {Q.label}`)
+						end
+						if HudLayout.overlaps(extent(P, hover), extent(Q, 1)) or HudLayout.overlaps(extent(P, 1), extent(Q, hover)) then
+							table.insert(clashHover, `{P.label} / {Q.label}`)
+						end
+					end
+				end
+				local tag = `HudShell nav labels {preset} {name} {setName}`
+				ok(#clash == 0, tag .. ": no label runs into a neighbour's, strokes included", table.concat(clash, ", "))
+				ok(#clashHover == 0, tag .. ": nor with a neighbour hovered", table.concat(clashHover, ", "))
+				ok(#low == 0, tag .. ": every label fits above its floor", table.concat(low, ", "))
+			end
+		end
+	end
+
+	-- the element tree: every nav button (items and More) gets the room and the floor
+	for _, preset in { "Toy", "Glass" } do
+		for _, device in { "desktop", "phone" } do
+			local th = Theme.build(preset)
+			local sc = C.scaleValue(device)
+			Provider.ThemeContext.current = th
+			Provider.ScaleContext.current = sc
+			local good, tree = pcall(HudShell.Block, LONG)
+			Provider.ThemeContext.current = nil
+			Provider.ScaleContext.current = nil
+			local tag = `HudShell nav label props ({preset}, {device})`
+			ok(good, tag .. " builds", if good then nil else tostring(tree))
+			if good then
+				local l = H.layout(sc, th, H.resolve(LONG))
+				local n, bad = 0, {}
+				for key, el in tree.props.children do
+					if el.type == HudButton then
+						n += 1
+						local pos = el.props.Position
+						for i, r in l.nav.cells do
+							if r.x == pos.X.Offset and r.y == pos.Y.Offset then
+								local ov = H.labelOverhang(l.nav.cells, i, H.labelRoom(th, r.w, sc))
+								local fm = H.labelFitMin(H.labelSize(r.w), sc.scale)
+								if el.props.labelOverhang ~= ov or el.props.labelFitMin ~= fm then
+									table.insert(bad, `{key} {el.props.labelOverhang}/{ov} {el.props.labelFitMin}/{fm}`)
+								end
+							end
+						end
+					end
+				end
+				ok(n == #l.nav.cells and #bad == 0, tag .. ": labelOverhang + labelFitMin on every nav button (More too)", `{n} buttons; ` .. table.concat(bad, ", "))
+				ok(l.nav.slots[#l.nav.slots] == "more", tag .. ": the long set pages behind More")
+			end
+		end
+	end
 end
