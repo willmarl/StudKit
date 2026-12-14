@@ -72,11 +72,13 @@ lune run add Button Window --into ../MyGame     # copy components + their depend
 lune run add SettingsMenu HudShell --into ../MyGame   # copy blocks (whole screens) the same way
 rojo build gallery.project.json -o build/gallery.rbxl   # the gallery place
 python -I tools/textures.py                     # regenerate the texture PNGs (needs Pillow + numpy)
+python -I tools/thumbgen/research.py art/research --genre Tycoon --q factory   # what the niche's top vs bottom thumbnails do
 python -I tools/thumbgen/gen_images.py job.json out/   # game thumbnails + icons via any Atlas Cloud image model
 ```
 
 [`tools/thumbgen`](tools/thumbgen/README.md) makes a game's page art (16:9 thumbnails, 1:1 icons):
-prompt templates built from a study of front-page thumbnails, reference images with roles, any
+first a niche study (the genre's most- vs least-played thumbnails, from a free public library),
+then prompt templates built from studies of top thumbnails, reference images with roles, any
 image model with one Atlas Cloud key. `tools/icons` makes UI icons on a local ComfyUI (Flux).
 `tools/analytics/analytics.py` pulls a game's Roblox analytics (Analytics Query API) into a
 SQLite file in the game's repo and prints a per-day report with before/after numbers for each

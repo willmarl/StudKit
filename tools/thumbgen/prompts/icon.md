@@ -10,6 +10,9 @@ name: one object, a strong silhouette, a bold colour field.
 - **Background:** one bold colour field (a radial glow or simple rays are fine), contrasting
   with the subject.
 - **Text:** usually none. A short banner ("FIGHTS OFFLINE") at the bottom is the one exception.
+  Never the game's name: among simulator and tycoon icons it is on 8% of the top 10% and 26.5%
+  of the bottom quarter; any text at all 37% vs 59% (Intelfy's study, see thumbnail.md).
+- **Study the niche:** `research.py ... --kind icon` gives the genre's top and bottom icons.
 - **Test small:** shrink to 150 px; if the subject isn't instantly readable, simplify.
 
 ## Prompt
