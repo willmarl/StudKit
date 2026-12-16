@@ -854,6 +854,21 @@ return function(C, ok)
 			return px >= ML.MIN_TEXT_PX - 1e-6, `{c[2]} {px} px`
 		end)
 	end
+	local BadgeK = kit("Components/Badge")
+	case("Badge dot text >= the text floor on a phone", function()
+		return e(BadgeK, { kind = "dot", text = "!", size = 26 })
+	end, function(t, _, device)
+		local sc = C.scaleValue(device)
+		local node = faceOf(t, "!")
+		if not node then
+			return false, "no ! (have: " .. table.concat(Stub.texts(t), " | ") .. ")"
+		end
+		local px = drawnPx(node, sc.textScale or sc.scale)
+		if device ~= "phone" then
+			return node.children.Face.props.TextSize == math.floor(26 * 0.72), "desktop dot changed"
+		end
+		return px >= ML.MIN_TEXT_PX - 1e-6, `! {px} px`
+	end)
 	ok(ML.touchLabel(20, { touch = false, scale = 0.48 }) == 20, "MenuLayout.touchLabel: off touch the size passes through")
 	do
 		local size, fitMin = ML.touchLabel(17, { touch = true, scale = 52 / 108 })

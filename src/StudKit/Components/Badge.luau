@@ -12,6 +12,7 @@
 local Packages = require(script.Parent.Parent.Packages)
 local React = Packages.React
 local Provider = require(script.Parent.Parent.Core.Provider)
+local MenuLayout = require(script.Parent.Parent.Core.MenuLayout)
 local Motion = require(script.Parent.Parent.Core.Motion)
 local Sound = require(script.Parent.Parent.Core.Sound)
 local StrokedText = require(script.Parent.Parent.Primitives.StrokedText)
@@ -106,6 +107,7 @@ end
 
 Body = function(props: any)
 	local theme = Provider.useTheme()
+	local sc = Provider.useScale()
 	local kind = props.kind or "tag"
 	local pulseOn = props.pulse ~= false and kind ~= "pill" and kind ~= "source" and kind ~= "stamp"
 	local pulse = Motion.usePulse(nil, nil, pulseOn)
@@ -120,6 +122,11 @@ Body = function(props: any)
 
 	if kind == "dot" then
 		local d = props.size or 34
+		if sc and sc.touch then
+			-- (a phone: the dot grows so its "!" / count stays at the text floor; a 26 px dot on a
+			-- live-op icon drew its "!" at 9 px)
+			d = math.max(d, math.ceil(MenuLayout.minText(sc.textScale or sc.scale or 1) / 0.72))
+		end
 		return e(Surface, {
 			variant = props.variant or "danger",
 			size = "xs",
