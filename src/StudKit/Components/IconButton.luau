@@ -7,10 +7,13 @@
 -- its place and hue in the HUD and reads at a glance.
 -- `bare = true` drops the slab: just the big icon and its label (the reference HUDs' "Daily
 -- Rewards" / "Spin!" corner buttons).
+-- On touch the label never draws under the phone floor (MenuLayout.MIN_TEXT_PX screen px), and
+-- it never shrinks to fit below it either (a 84 px "Friends" drew 10 px, a 66 px "DEV" 9 px).
 
 local Packages = require(script.Parent.Parent.Packages)
 local React = Packages.React
 local Provider = require(script.Parent.Parent.Core.Provider)
+local MenuLayout = require(script.Parent.Parent.Core.MenuLayout)
 local Surface = require(script.Parent.Parent.Primitives.Surface)
 local Pressable = require(script.Parent.Parent.Primitives.Pressable)
 local StrokedText = require(script.Parent.Parent.Primitives.StrokedText)
@@ -39,7 +42,8 @@ local function IconButton(props: any)
 	local size = props.size or 64
 	local glass = theme.preset.recipe == "glass"
 	local off = props.on == false
-	local labelSize = math.max(16, math.floor(size * 0.26))
+	local sc = Provider.useScale()
+	local labelSize, labelFitMin = MenuLayout.touchLabel(math.max(16, math.floor(size * 0.26)), sc)
 	return e(Pressable, {
 		Size = UDim2.fromOffset(size, size),
 		Position = props.Position,
@@ -74,6 +78,7 @@ local function IconButton(props: any)
 					Position = UDim2.new(0.5, 0, 1, -math.floor(size * 0.06)),
 					Size = UDim2.new(1, math.floor(size * 0.5), 0, labelSize + 6),
 					fit = true,
+					fitMin = labelFitMin,
 					ZIndex = 6,
 				})
 			end

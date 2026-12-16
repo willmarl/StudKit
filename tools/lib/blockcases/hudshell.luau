@@ -301,15 +301,17 @@ return function(C, ok)
 		for _, size in { 20, 24, 31, 40 } do
 			for _, s in { 0.3, 0.42, 0.5, 0.75, 1, 1.4 } do
 				local m = H.labelFitMin(size, s)
-				-- (never above StrokedText's 70%; under it only down to the floor, and never under half)
-				local inRange = m >= 0.5 - 1e-9 and m <= 0.7 + 1e-9
-				local atFloor = m >= 0.7 - 1e-9 or m <= 0.5 + 1e-9 or math.abs(size * m * s - MenuLayout.MIN_TEXT_PX) < 1e-6
-				if not (inRange and atFloor) then
+				-- (down to the 11 px floor and never under half; never shrinking at all when even the
+				-- full size is at the floor; the fitted floor never rounds under 11 px)
+				local inRange = m >= 0.5 - 1e-9 and m <= 1 + 1e-9
+				local atFloor = m >= 1 - 1e-9 or m <= 0.5 + 1e-9 or math.abs(size * m * s - MenuLayout.MIN_TEXT_PX) < 1e-3
+				local holds = m >= 1 - 1e-9 or math.floor(size * m * s) >= MenuLayout.MIN_TEXT_PX
+				if not (inRange and atFloor and holds) then
 					good, why = false, `size {size} scale {s}: {m}`
 				end
 			end
 		end
-		ok(good, "HudShell.labelFitMin: 0.5..0.7, at the 11 px screen floor or half", why)
+		ok(good, "HudShell.labelFitMin: 0.5..1, at the 11 px screen floor (never rounding under it) or half", why)
 	end
 	for _, preset in { "Toy", "Glass", "Worn" } do
 		local th = Theme.build(preset)
@@ -368,7 +370,9 @@ return function(C, ok)
 						if HudLayout.overlaps(extent(P, 1), extent(Q, 1)) then
 							table.insert(clash, `{P.label} / {Q.label}`)
 						end
-						if HudLayout.overlaps(extent(P, hover), extent(Q, 1)) or HudLayout.overlaps(extent(P, 1), extent(Q, hover)) then
+						-- (touch has no hover: Pressable skips the hover scale for touch input)
+						local hv = if touch then 1 else hover
+						if HudLayout.overlaps(extent(P, hv), extent(Q, 1)) or HudLayout.overlaps(extent(P, 1), extent(Q, hv)) then
 							table.insert(clashHover, `{P.label} / {Q.label}`)
 						end
 					end

@@ -402,11 +402,15 @@ end
 	labelRoom(theme, w, sc?) -> the room HudShell passes for a nav cell w wide; with the scale
 	    context (Provider.useScale()) the stroke is the drawn one in design px (StrokedText's
 	    Scale.crisp: strokes keep their screen px when the HUD scales down, so a phone's label
-	    stroke is wider in design px than at 1080).
+	    stroke is wider in design px than at 1080). On touch there is no hover (Pressable skips
+	    the hover scale for touch input), so no hover room is kept: the label gets that room
+	    instead and stays at the phone's text floor ("Upgrades" / "Wardrobe" needed 73%).
 	labelSize(w) -> HudButton's label size on a button w wide (0.29 x w, at least 20).
-	labelFitMin(labelSize, scale) -> how far a nav label may shrink to fit its box: StrokedText's
-	    usual 70%, lower only as far as the text stays at the readable floor
-	    (MenuLayout.MIN_TEXT_PX screen px), and never under half.
+	labelFitMin(labelSize, scale) -> how far a nav label may shrink to fit its box: down to the
+	    readable floor (MenuLayout.MIN_TEXT_PX screen px) and never under half. Where StrokedText's
+	    usual 70% would already draw under the floor (a phone: 31 x 0.7 x 0.48 = 10.4 px) it
+	    shrinks less, down to the floor and no further (1 = never shrinks: even the full size is
+	    at or under the floor).
 ]]
 HudShell.LABEL_OVERHANG = 0.36
 HudShell.LABEL_MIN = -0.2
@@ -441,11 +445,12 @@ function HudShell.labelRoom(theme: any, w: number, sc: { scale: number, touch: b
 		local keep = if sc.touch and preset.strokeKeepTouch then preset.strokeKeepTouch else preset.strokeKeep
 		stroke = math.max(stroke, Scale.crisp(stroke, sc.scale, preset.minStroke or 1, keep))
 	end
-	return { hover = theme.preset.hoverScale or 1, stroke = stroke }
+	return { hover = if sc and sc.touch then 1 else (theme.preset.hoverScale or 1), stroke = stroke }
 end
 
 function HudShell.labelFitMin(labelSize: number, scale: number): number
-	return math.clamp(MenuLayout.MIN_TEXT_PX / (labelSize * scale), 0.5, 0.7)
+	-- (+1e-4: StrokedText floors size x fitMin x scale, so the floor itself must not round down)
+	return math.clamp((MenuLayout.MIN_TEXT_PX + 1e-4) / (labelSize * scale), 0.5, 1)
 end
 
 --[[

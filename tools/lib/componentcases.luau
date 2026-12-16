@@ -815,6 +815,54 @@ return function(C, ok)
 	end)
 
 	------------------------------------------------------------------------------
+	-- the HUD corner's small labels on a phone (MenuLayout.touchLabel): a bare live-op's label
+	-- ("Friends" drew 10 px), a labelled toggle ("DEV" 9 px), a counter's "+" (9 px)
+	------------------------------------------------------------------------------
+	local IconButtonK = kit("Components/IconButton")
+	-- the smallest a text node may draw, in screen px (a fitted label: its MinTextSize)
+	local function drawnPx(node, scale)
+		local face = node.children and node.children.Face or node
+		if face.props.TextScaled then
+			local min = minTextOf(face)
+			return min or 1
+		end
+		return face.props.TextSize * scale
+	end
+	for _, c in
+		{
+			{ "IconButton bare label", "Friends", function()
+				return e(IconButtonK, { icon = "gift", bare = true, label = "Friends", size = 84 })
+			end },
+			{ "IconButton toggle label", "DEV", function()
+				return e(IconButtonK, { icon = "settings", label = "DEV", on = true, size = 66 })
+			end },
+			{ "CurrencyCounter +", "+", function()
+				return e(CurrencyCounter, { value = 10, icon = "coin", onPlus = noop, height = 54 })
+			end },
+		}
+	do
+		case(c[1] .. " >= the text floor on a phone", c[3], function(t, _, device)
+			local sc = C.scaleValue(device)
+			local node = faceOf(t, c[2])
+			if not node then
+				return false, "no " .. c[2] .. " (have: " .. table.concat(Stub.texts(t), " | ") .. ")"
+			end
+			local px = drawnPx(node, sc.textScale or sc.scale)
+			if device ~= "phone" then
+				return true
+			end
+			return px >= ML.MIN_TEXT_PX - 1e-6, `{c[2]} {px} px`
+		end)
+	end
+	ok(ML.touchLabel(20, { touch = false, scale = 0.48 }) == 20, "MenuLayout.touchLabel: off touch the size passes through")
+	do
+		local size, fitMin = ML.touchLabel(17, { touch = true, scale = 52 / 108 })
+		ok(size == ML.minText(52 / 108) and fitMin ~= nil and math.floor(size * fitMin * 52 / 108) >= ML.MIN_TEXT_PX, "MenuLayout.touchLabel: a phone label at the floor never fits under it", `{size} {fitMin}`)
+		local big, none = ML.touchLabel(40, { touch = true, scale = 1 })
+		ok(big == 40 and none == nil, "MenuLayout.touchLabel: room to spare keeps fit's 70%")
+	end
+
+	------------------------------------------------------------------------------
 	-- ListRow wrap (MenuLayout.listRowFit / chipRows / chipWidth)
 	------------------------------------------------------------------------------
 	local CH = ML.CHIP

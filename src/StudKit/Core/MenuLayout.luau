@@ -644,6 +644,26 @@ end
 function MenuLayout.minTap(scale: number): number
 	return math.ceil(MenuLayout.MIN_TAP_PX / scale)
 end
+--[[
+	touchLabel(size, sc) -> (size, fitMin?): a small label's TextSize (design px) held to the text
+	floor on touch (sc = Provider.useScale(); its textScale, else scale), and the StrokedText
+	fitMin that keeps a fitted label from shrinking under the floor (nil = fit's usual 70% is
+	fine, or not touch). Off touch both pass through (size, nil). IconButton's label and
+	CurrencyCounter's "+" use it (a phone drew "Friends" at 10 px, "DEV" at 9, the "+" at 9).
+]]
+function MenuLayout.touchLabel(size: number, sc: any?): (number, number?)
+	if not (sc and sc.touch) then
+		return size, nil
+	end
+	local s = sc.textScale or sc.scale or 1
+	local out = math.max(size, MenuLayout.minText(s))
+	-- (+1e-4: StrokedText floors size x fitMin x scale, so the floor itself must not round down)
+	local fitMin = (MenuLayout.MIN_TEXT_PX + 1e-4) / (out * s)
+	if fitMin <= 0.7 then
+		return out, nil
+	end
+	return out, math.min(1, fitMin)
+end
 -- The room a window title needs beside its header chips (design px): 70% of its estimated width
 -- (the fit floor) times TITLE_MARGIN, since World.textWidth runs short on some words and a short
 -- title beside a wide chip wrapped mid-word. Window drops its last chips until the title has it.

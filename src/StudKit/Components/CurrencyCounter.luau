@@ -3,10 +3,12 @@
 -- currency shop. The number rolls up to new values (0.5 s Quad Out) with a 1.12x pulse.
 -- game 4's proportions (docs/parity.md): the icon is the row height, the number's TextSize ~0.68
 -- of it, and the "+" sits on the icon's bottom-right corner (`plusBeside = true`: after the number).
+-- On touch the "+" glyph is at least the phone text floor (MenuLayout.MIN_TEXT_PX screen px).
 
 local Packages = require(script.Parent.Parent.Packages)
 local React = Packages.React
 local Provider = require(script.Parent.Parent.Core.Provider)
+local MenuLayout = require(script.Parent.Parent.Core.MenuLayout)
 local Format = require(script.Parent.Parent.Core.Format)
 local Motion = require(script.Parent.Parent.Core.Motion)
 local StrokedText = require(script.Parent.Parent.Primitives.StrokedText)
@@ -40,6 +42,7 @@ local function CurrencyCounter(props: any)
 		else Format.short
 	local prefix = props.prefix or ""
 	local plusSize = math.floor(h * (if props.plusBeside then 0.6 else 0.46))
+	local plusText = MenuLayout.touchLabel(math.floor(plusSize * 0.85), Provider.useScale())
 	local function plus()
 		return e(Pressable, {
 			Size = UDim2.fromOffset(plusSize, plusSize),
@@ -57,7 +60,7 @@ local function CurrencyCounter(props: any)
 					studs = false,
 					Size = UDim2.fromScale(1, 1),
 				}, {
-					Plus = e(StrokedText, { Text = "+", TextSize = math.floor(plusSize * 0.85), strokeWidth = 2, drop = 1 }),
+					Plus = e(StrokedText, { Text = "+", TextSize = plusText, strokeWidth = 2, drop = 1 }),
 				})
 			end,
 		})
