@@ -13,7 +13,7 @@ and motion: hover pop and tick, shine sweeps, a slow galaxy background, number r
 ![Toy windows](docs/gallery/toy-windows.png)
 ![Glass windows](docs/gallery/glass-windows.png)
 
-## Two presets
+## Presets
 
 | Toy (default) | Glass |
 |---|---|
@@ -22,6 +22,12 @@ and motion: hover pop and tick, shine sweeps, a slow galaxy background, number r
 Every shade comes from **one base colour per meaning** (green = buy/claim, purple = Robux, gold =
 currency, aqua = gift, red = danger, blue = info, grey = neutral, rainbow = best). The formulas are
 in [`docs/STYLE.md`](docs/STYLE.md), which is the source of truth for every rule and token.
+
+A third preset, **Worn**, is for serious or eerie games: the Glass family with a matte bevel (no hue
+shift, a lit top edge, dark low-saturation outlines), a grain texture in place of the studs, a
+muted palette and Oswald Bold. Its slots (`texture`, a 9-slice `frame` for rivets or tape, the
+component `accents`, `icons` swaps) work on any preset; see [docs/STYLE.md 12](docs/STYLE.md#12-worn-serious-or-eerie-games)
+and the example GameTheme `gallery/src/Themes/WornWasteland.luau`.
 
 ## Components
 

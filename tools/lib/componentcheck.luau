@@ -123,7 +123,7 @@ function Check.run(ok)
 
 	-- run `make()` -> element in every preset x device; `expect(tree, preset, device)` -> ok, detail
 	local function case(name, make, expect)
-		for _, preset in { "Toy", "Glass" } do
+		for _, preset in { "Toy", "Glass", "Worn" } do
 			for _, device in { "desktop", "phone" } do
 				local tree, err = renderIn(preset, device, make(preset, device))
 				ok(tree ~= nil, `{name} renders ({preset}, {device})`, err)
@@ -148,6 +148,9 @@ function Check.run(ok)
 
 	-- Core/Hooks, the memoized modules, Badge countdownTo
 	require("./hookscases")(Check, ok)
+
+	-- the Worn slots (texture, frame, accents, icon swaps)
+	require("./worncases")(Check, ok)
 
 	-- the blocks (docs/BLOCKS.md): every tools/lib/blockcases/*.luau, sorted; each returns
 	-- function(C, ok) like componentcases

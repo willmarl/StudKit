@@ -16,12 +16,10 @@ local Packages = require(script.Parent.Parent.Packages)
 local React = Packages.React
 local Motion = require(script.Parent.Parent.Core.Motion)
 local Assets = require(script.Parent.Parent.Core.Assets)
+local Provider = require(script.Parent.Parent.Core.Provider)
 
 local e = React.createElement
 
-local TOP = Color3.fromHex("#FFFFFF")
-local BOTTOM = Color3.fromHex("#B9E4FF")
-local NAVY = Color3.fromHex("#0D1032")
 -- the masks' canvas: the arrow (64 tall, 73 wide at design size) plus MASK_PAD design px on every
 -- side (tools/arrows/make_arrows.py MASK_PAD; the outline's 4 px stroke sits inside it)
 local MASK_H, MASK_W, MASK_PAD = 64, 73, 6
@@ -29,8 +27,9 @@ local MASK_H, MASK_W, MASK_PAD = 64, 73, 6
 --[[
 	props:
 	  size        height in design px (default 64); the width is 1.15 x
-	  fill        { top, bottom } Color3 override (default white -> pale blue)
-	  outline     Color3 (default navy #0D1032)
+	  fill        { top, bottom } Color3 override (default theme.accents.chevron: Toy / Glass
+	              white -> pale blue)
+	  outline     Color3 (default theme.accents.chevron.outline: Toy / Glass navy #0D1032)
 	  pulse       breathe (when the action it points to is ready)
 	  flip        point left
 	  Rotation    degrees, turns the arrow about its centre
@@ -41,8 +40,9 @@ local function Chevron(props: any)
 	local w = math.floor(h * 1.15)
 	local k = h / MASK_H -- design px per mask design px
 	local pulse = Motion.usePulse(1.2, 1.06, props.pulse == true)
-	local top = (props.fill and props.fill.top) or TOP
-	local bottom = (props.fill and props.fill.bottom) or BOTTOM
+	local accent = Provider.useTheme().accents.chevron
+	local top = (props.fill and props.fill.top) or accent.top
+	local bottom = (props.fill and props.fill.bottom) or accent.bottom
 	-- flipped = turned half round (the shape is symmetric top to bottom), with the gradient turned
 	-- back so the light end stays on top
 	local flip = props.flip == true
@@ -56,7 +56,7 @@ local function Chevron(props: any)
 			Size = UDim2.fromOffset(imageW, imageH),
 			BackgroundTransparency = 1,
 			Image = image,
-			ImageColor3 = if name == "Outline" then props.outline or NAVY else Color3.new(1, 1, 1),
+			ImageColor3 = if name == "Outline" then props.outline or accent.outline else Color3.new(1, 1, 1),
 			ScaleType = Enum.ScaleType.Stretch,
 			ZIndex = z,
 		}, children)

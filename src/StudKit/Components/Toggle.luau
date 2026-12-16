@@ -95,7 +95,7 @@ local function Toggle(props: any)
 						ZIndex = 4,
 					}, {
 						Slab = e(Surface, {
-							variant = Color3.fromHex("#F4F4F4"),
+							variant = theme.accents.knob, -- (Toy / Glass #F4F4F4)
 							size = "sm",
 							pressed = state.pressed,
 							radius = if theme.preset.recipe == "glass" then 5 else math.floor(size.Y * 0.26),

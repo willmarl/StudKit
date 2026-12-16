@@ -182,7 +182,7 @@ Body = function(props: any)
 		if type(ts) == "string" then
 			ts = theme.textSize[ts] or 44
 		end
-		local red = Color3.fromHex("#FF2437")
+		local red = theme.accents.badge.stamp -- (Toy / Glass #FF2437)
 		return e("Frame", {
 			AutomaticSize = Enum.AutomaticSize.XY,
 			Size = UDim2.new(),
@@ -191,7 +191,7 @@ Body = function(props: any)
 			Rotation = props.rotation or -12,
 			ZIndex = props.ZIndex or 7,
 			LayoutOrder = props.LayoutOrder,
-			BackgroundColor3 = Color3.fromHex("#1A0004"),
+			BackgroundColor3 = theme.accents.badge.stampFill,
 			BackgroundTransparency = 0.55,
 		}, {
 			Corner = e("UICorner", { CornerRadius = UDim.new(0, math.floor(ts * 0.2)) }),

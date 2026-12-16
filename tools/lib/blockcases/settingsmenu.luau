@@ -301,7 +301,7 @@ return function(C, ok)
 	for _, h in { "red", "lime", "aqua", "grey" } do
 		table.insert(HUES, h)
 	end
-	for _, presetName in { "Toy", "Glass" } do
+	for _, presetName in { "Toy", "Glass", "Worn" } do
 		local theme = Theme.build(presetName)
 		for _, d in devices do
 			local sc = scOf(d.vp, d.touch)

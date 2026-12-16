@@ -228,7 +228,8 @@ local function Window(props: any)
 		lip = hdr.lip,
 		flat = hdr.lip == 0,
 		radius = hdr.radius,
-		shine = true,
+		shine = hdr.shine ~= false, -- (Worn: a matte header never sweeps)
+		frame = true, -- (the preset's 9-slice trim, if it has one)
 		Size = UDim2.new(1, 0, 0, headerH),
 		ZIndex = 3,
 	}, headerChildren)
@@ -290,6 +291,8 @@ local function Window(props: any)
 			Size = UDim2.new(1, 0, 1, -bodyTop),
 			color = w.body,
 			transparency = w.bodyTransparency,
+			texture = true, -- (the preset's texture, if it has one: Worn grain)
+			frame = true, -- (the preset's 9-slice trim, if it has one)
 			outline = w.bodyOutline,
 			outlineWidth = w.bodyOutlineWidth,
 			ring = w.bodyRim,
@@ -318,6 +321,7 @@ local function Window(props: any)
 			lip = w.bodyLip,
 			radius = w.bodyRadius,
 			studs = if props.galaxy then false else preset.studs.bodyTile,
+			frame = true,
 			studTransparency = preset.studs.onWhite,
 			Position = UDim2.fromOffset(bodyInsetX, bodyTop),
 			Size = UDim2.new(1, -2 * bodyInsetX, 1, -bodyTop),

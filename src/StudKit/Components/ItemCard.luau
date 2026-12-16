@@ -37,7 +37,6 @@ local SECRET_FILL = ColorSequence.new({
 	ColorSequenceKeypoint.new(0.55, Color3.fromHex("#5A5C68")),
 	ColorSequenceKeypoint.new(1, Color3.fromHex("#CBCDD7")),
 })
-local CLAIMED_FILL = ColorSequence.new(Color3.fromHex("#18343B"), Color3.fromHex("#032238"))
 
 --[[
 	props:
@@ -92,7 +91,8 @@ local function ItemCard(props: any)
 	local slab = if props.variant then theme:slab(props.variant) else rarity.slab
 	local fill, fillRotation = nil, nil
 	if state == "claimed" then
-		fill, fillRotation = CLAIMED_FILL, 90
+		-- (theme.accents.claimed: Toy / Glass dark teal #18343B -> #032238)
+		fill, fillRotation = ColorSequence.new(theme.accents.claimed.top, theme.accents.claimed.bottom), 90
 	elseif prismatic then
 		fill, fillRotation = prismaticFill, 45
 	elseif secret then
@@ -384,6 +384,7 @@ local function ItemCard(props: any)
 			return e(Surface, {
 				slab = slab,
 				flat = true,
+				frame = "small", -- (the preset's 9-slice trim, if it has one)
 				outline = card.outline,
 				rim = card.rim,
 				radius = card.radius,

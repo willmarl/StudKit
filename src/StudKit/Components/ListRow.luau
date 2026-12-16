@@ -295,7 +295,7 @@ local function ListRow(props: any)
 		selected = props.selected,
 		outlineColor = if props.selected then nil elseif glass then card.outlineNeutral else nil,
 		studs = theme.preset.studs.coarseTile,
-		sheen = glass,
+		sheen = glass and theme.preset.sheen ~= false, -- (Glass rows; a preset with sheen = false, Worn, has none)
 		-- (wrap: as tall as its content, even with a full-width Size)
 		Size = if props.Size and fit then UDim2.new(props.Size.X.Scale, props.Size.X.Offset, 0, h) else props.Size or UDim2.fromOffset(size.X, size.Y),
 		Position = props.Position,

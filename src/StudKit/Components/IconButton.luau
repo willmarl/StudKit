@@ -20,9 +20,6 @@ local Badge = require(script.Parent.Badge)
 
 local e = React.createElement
 
-local SLASH = Color3.fromHex("#FF2437")
-local SLASH_OUTLINE = Color3.fromHex("#3E0006")
-
 --[[
 	props:
 	  icon          Assets key / id / element (a glyph, a ModelView)
@@ -61,12 +58,12 @@ local function IconButton(props: any)
 					Position = UDim2.fromScale(0.5, if props.label then 0.42 else 0.5),
 					Size = UDim2.fromOffset(math.floor(size * 0.86), math.max(5, math.floor(size * 0.11))),
 					Rotation = -45,
-					BackgroundColor3 = SLASH,
+					BackgroundColor3 = theme.accents.slash.fill, -- (Toy / Glass #FF2437)
 					BorderSizePixel = 0,
 					ZIndex = 5,
 				}, {
 					Corner = e("UICorner", { CornerRadius = UDim.new(1, 0) }),
-					Stroke = e("UIStroke", { Color = SLASH_OUTLINE, Thickness = math.max(2, math.floor(size * 0.035)) }),
+					Stroke = e("UIStroke", { Color = theme.accents.slash.outline, Thickness = math.max(2, math.floor(size * 0.035)) }),
 				})
 			end
 			if props.label then

@@ -59,9 +59,12 @@ You can also pass a hue (`red pink orange gold lime green aqua cyan blue purple 
 ## Rules (short form of docs/STYLE.md)
 
 - Presets: **Toy** (default; white studded window, header overhangs the body by 15 px, tinted
-  outlines, 3-stop gradients, radii 14-23) and **Glass** (44% black window with a white-50% ring,
-  near-black outlines, small radii 4-8, sheen bands, icon overhangs the top-left). Every component
-  supports both. Set the preset in `GameTheme.luau`.
+  outlines, 3-stop gradients, radii 14-23), **Glass** (44% black window with a white-50% ring,
+  near-black outlines, small radii 4-8, sheen bands, icon overhangs the top-left) and **Worn**
+  (for serious or eerie games: the Glass family with a matte bevel, a grain texture instead of
+  studs, a muted palette, Oswald Bold; `texture`, `frame` (9-slice rivets / tape), `accents` and
+  `icons` restyle the rest; docs/STYLE.md 12, example `gallery/src/Themes/WornWasteland.luau`).
+  Every component supports all three. Set the preset in `GameTheme.luau`.
 - Put a lip only on pressables. Cards, bars and tiles are flat. Never use soft drop shadows.
 - Text is white Montserrat Heavy with a dark stroke (Toy: 3 px from TextSize 22, 0.08 x TextSize above; strokes never thinner than at 1080 when the UI scales down) plus a small drop. Coloured text is a gradient
   style (`gold`, `lime`, `cash`, `hype`, `pink`, ...) and only carries meaning. Never put two sizes
@@ -186,7 +189,7 @@ lune run add all --into ../MyGame --dir src/shared/UI/StudKit --force   # update
    `python -m http.server 8765 --bind 127.0.0.1`. Paste `tools/studio-sync.luau` into the Studio MCP
    `execute_luau` (Edit datamodel), then start Play.
 4. Drive the gallery from `execute_luau` (Client) through `LocalPlayer` attributes: `Preset`
-   (Toy / Glass), `Page` (Buttons / Windows / Cards / Feedback / Hud / More, the menu components
+   (Toy / Glass / Worn / Wasteland = Worn + the example GameTheme), `Page` (Buttons / Windows / Cards / Feedback / Hud / More, the menu components
    Menus / Rows, one page per menu pattern M1 M2 M3 M4 M5 M6 M14, and one per block: Settings,
    HudShell), `Device` (desktop / tablet /
    phone), `Chrome` (false hides the control bar), `Zoom` with `FocusX` / `FocusY`, and `Reduced`.

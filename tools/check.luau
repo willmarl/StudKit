@@ -14,6 +14,8 @@ local luau = require("@lune/luau")
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 local Resolve = require("./lib/resolve")
+local Snap = require("./lib/themesnap")
+local serde = require("@lune/serde")
 
 local failures, passes = 0, 0
 local function ok(cond: boolean, name: string, detail: string?)
@@ -95,6 +97,7 @@ local env = {
 	UDim = roblox.UDim,
 	UDim2 = roblox.UDim2,
 	Font = roblox.Font,
+	Rect = roblox.Rect,
 	Enum = roblox.Enum,
 	CFrame = roblox.CFrame,
 	Instance = roblox.Instance, -- (the world components build real instances: tools/lib/worldcheck)
@@ -256,7 +259,7 @@ do
 end
 
 print("testing Theme")
-for _, presetName in { "Toy", "Glass" } do
+for _, presetName in { "Toy", "Glass", "Worn" } do
 	local theme = Theme.build(presetName)
 	ok(theme.name == presetName, "build " .. presetName)
 	for role in Theme.baseColors do
@@ -313,6 +316,142 @@ ok(
 ok(over.preset.hoverScale == 1.2 and over.preset.window.header.height == 93, "override preset merge")
 ok(Theme.presets.Toy.hoverScale == 1.06, "override does not mutate the preset")
 ok(not pcall(Theme.build, "Nope"), "unknown preset errors")
+-- a list (gradient stops) in an override replaces the default list: no stale third stop
+local twoStop = Theme.build("Toy", { textStyles = { gold = { stops = { hex("#111111"), hex("#222222") } } } })
+ok(#twoStop.textStyles.gold.stops == 2 and twoStop.textStyles.gold.stroke == Theme.textStyles.gold.stroke, "a stops list override replaces, the rest merges")
+
+print("testing Toy and Glass against the snapshot (tools/lib/snapshots/theme.json)")
+do
+	local snap = serde.decode("json", fs.readFile("tools/lib/snapshots/theme.json"))
+	for _, presetName in { "Toy", "Glass" } do
+		local want = snap[presetName]
+		ok(want ~= nil, `snapshot has {presetName}`)
+		if want then
+			local got = Snap.dump(Theme, presetName, C3)
+			local diffs = {}
+			Snap.compare(want, got, presetName, function(path, detail)
+				table.insert(diffs, path .. " " .. detail)
+			end)
+			ok(#diffs == 0, `{presetName} slabs and tokens unchanged`, table.concat(diffs, "; ", 1, math.min(#diffs, 6)))
+			local nSlabs = 0
+			for key, slab in want.slabs do
+				nSlabs += 1
+				local g = got.slabs[key]
+				ok(g ~= nil and g.fill == slab.fill and g.outline == slab.outline and g.lip == slab.lip and g.rimTop == slab.rimTop, `{presetName} slab {key} unchanged`)
+			end
+			ok(nSlabs >= 74, `{presetName} snapshot covers every role, hue, rarity (normal + disabled)`, tostring(nSlabs))
+		end
+	end
+	-- the accent tokens keep the literals the components used to hard-code
+	local old = {
+		{ "chevron.top", "#FFFFFF" }, { "chevron.bottom", "#B9E4FF" }, { "chevron.outline", "#0D1032" },
+		{ "price.limeIcon", "#A4FF00" }, { "price.cashIcon", "#7BEA3A" }, { "price.old", "#E8E8E8" },
+		{ "price.discount", "#FF3737" }, { "price.discountStroke", "#2B0000" },
+		{ "cell.top", "#FFFFFF" }, { "cell.bottom", "#F1F1F1" }, { "cell.outline", "#000000" },
+		{ "cell.rimTop", "#E2E2E2" }, { "cell.rimBottom", "#C4C4C4" }, { "cell.textStroke", "#000000" },
+		{ "claimed.top", "#18343B" }, { "claimed.bottom", "#032238" }, { "toastSuccessStroke", "#0B5A00" },
+		{ "badge.stamp", "#FF2437" }, { "badge.stampFill", "#1A0004" }, { "slash.fill", "#FF2437" },
+		{ "slash.outline", "#3E0006" }, { "knob", "#F4F4F4" },
+	}
+	local function at(t, path)
+		for part in string.gmatch(path, "[^%.]+") do
+			t = t and t[part]
+		end
+		return t
+	end
+	for _, presetName in { "Toy", "Glass" } do
+		local acc = Theme.build(presetName).accents
+		for _, pair in old do
+			local v = at(acc, pair[1])
+			ok(typeof(v) == "Color3" and near(v, hex(pair[2]), 0), `{presetName} accent {pair[1]} = {pair[2]}`, if typeof(v) == "Color3" then hexOf(v) else tostring(v))
+		end
+		local close = acc.closeStroke
+		ok(near(close, hex(if presetName == "Glass" then "#0F1133" else "#3A0707"), 0), `{presetName} close stroke unchanged`)
+		local cellVariant = acc.cell.variant
+		ok(if presetName == "Glass" then (typeof(cellVariant) == "Color3" and near(cellVariant, hex("#3B4150"), 0)) else cellVariant == nil, `{presetName} plain ItemCell unchanged`)
+		ok(next(Theme.build(presetName).icons) == nil, `{presetName} has no icon swaps`)
+		local pr = Theme.presets[presetName]
+		ok(pr.bevel == nil and pr.texture == nil and pr.frame == nil and pr.palette == nil, `{presetName} has no bevel / texture / frame / palette`)
+	end
+end
+
+print("testing Worn")
+do
+	local worn = Theme.build("Worn")
+	local pr = worn.preset
+	ok(pr.recipe == "glass" and pr.bevel == "worn", "Worn = the Glass family + bevel worn")
+	ok(pr.sheen == false and pr.shineAll == false and pr.window.header.shine == false, "Worn: no sheen, shine only on the CTA, no header sweep")
+	ok(pr.studs.image == "none" and type(pr.texture) == "table" and pr.texture.image == "grain", "Worn: studs off, grain texture in their place")
+	ok(pr.font == "rbxasset://fonts/families/Oswald.json" and pr.fontWeight == "Bold", "Worn: Oswald Bold")
+	-- every token resolves: each accent leaf of the defaults is a Color3 in Worn too
+	local function leaves(t, prefix, out)
+		for k, v in t do
+			if type(v) == "table" then
+				leaves(v, prefix .. k .. ".", out)
+			else
+				out[prefix .. k] = v
+			end
+		end
+		return out
+	end
+	local count = 0
+	for path in leaves(Theme.accents, "", {}) do
+		count += 1
+		local v = worn.accents
+		for part in string.gmatch(path, "[^%.]+") do
+			v = v and v[part]
+		end
+		ok(typeof(v) == "Color3", "Worn accent " .. path)
+	end
+	ok(count >= 20 and typeof(worn.accents.cell.variant) == "Color3", "Worn sets the ItemCell cell", tostring(count))
+	for _, group in { "baseColors", "hues" } do
+		for k in Theme[group] do
+			ok(typeof(worn[group][k]) == "Color3" and worn[group][k] ~= Theme[group][k], `Worn has its own muted {group}.{k}`)
+		end
+	end
+	for name in Theme.textStyles do
+		ok(worn.textStyles[name] ~= nil and #worn.textStyles[name].stops >= 1, "Worn text style " .. name)
+	end
+	-- muted: every role colour at most 0.7 saturation (the amber CTA, the one warm note, 0.8)
+	for k, c in worn.baseColors do
+		local _, sat = Color.toHSV(c)
+		ok(sat <= (if k == "cta" then 0.8 else 0.7), "Worn " .. k .. " is muted", string.format("s=%.2f", sat))
+	end
+	-- the matte recipe
+	for _, role in { "success", "danger", "info", "cta", "neutral" } do
+		local base = worn.baseColors[role]
+		local s = worn:slab(role)
+		local h, sat, v = Color.toHSV(base)
+		local top = s.fill.Keypoints[1].Value
+		local bottom = s.fill.Keypoints[#s.fill.Keypoints].Value
+		local ht, _, vt = Color.toHSV(top)
+		local _, _, vb = Color.toHSV(bottom)
+		local _, _, vl = Color.toHSV(s.lip)
+		local _, so, vo = Color.toHSV(s.outline)
+		ok(#s.fill.Keypoints == 2 and (sat < 0.15 or math.abs(Color.hueDelta(h, ht)) < 1), `Worn {role}: 2 stops, no hue shift`)
+		ok(math.abs(vt - math.min(1, v * 1.14)) < 0.01 and math.abs(vb - v * 0.74) < 0.01, `Worn {role}: top x1.14, bottom x0.74`)
+		ok(math.abs(vl - v * 0.42) < 0.01, `Worn {role}: lip = value x0.42`)
+		ok(math.abs(vo - 0.1) < 0.01 and so <= 0.301, `Worn {role}: dark low-saturation outline`, string.format("s=%.2f v=%.2f", so, vo))
+		ok(s.rimTopOnly == true and math.abs(s.rimTransparency - 0.45) < 1e-6, `Worn {role}: top-edge rim at 55%`)
+		local _, _, vr = Color.toHSV(s.rimTop)
+		ok(math.abs(vr - math.min(1, v * 1.5)) < 0.01, `Worn {role}: rim value x1.5`)
+	end
+	-- any preset can take the matte bevel (it is chosen apart from the recipe)
+	local toyWorn = Theme.build("Toy", { preset = { bevel = "worn" } })
+	ok(toyWorn:slab("success").rimTopOnly == true and toyWorn.preset.recipe == "toy", "bevel = worn on Toy")
+	-- the kit's Worn textures have keys; a key or an id resolves, "none" doesn't
+	local AssetsMod = kit("Core/Assets")
+	ok(type(AssetsMod.grain) == "string" and type(AssetsMod.rivetFrame) == "string", "Assets.grain and Assets.rivetFrame exist")
+	ok(AssetsMod.image("none") == nil and AssetsMod.image("rbxassetid://123") == "rbxassetid://123" and AssetsMod.image(nil) == nil, "Assets.image resolves keys and ids only")
+	-- the example GameTheme builds over Worn and keeps every token
+	local ex = loadModule({ "gallery", "src", "Themes", "WornWasteland" })
+	local exTheme = Theme.build(ex.preset, ex.overrides)
+	ok(ex.preset == "Worn" and exTheme.preset.bevel == "worn", "example GameTheme is on Worn")
+	ok(exTheme.preset.frame.image == "rivetFrame" and #exTheme.preset.frame.slice == 4 and exTheme.preset.texture.image == "grain", "example frame + texture slots")
+	ok(near(exTheme.baseColors.cta, hex("#E39A35"), 0) and near(exTheme.textStyles.white.stops[1], hex("#EDE3D1"), 0), "example amber CTA, bone text")
+	ok(#exTheme.textStyles.gold.stops == 2, "example 2-stop gold replaces the 3 stops")
+	ok(typeof(exTheme.accents.knob) == "Color3" and typeof(exTheme.accents.cell.variant) == "Color3", "example keeps Worn's accents")
+end
 
 print("testing Scale")
 local V2 = roblox.Vector2

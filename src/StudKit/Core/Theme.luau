@@ -1,6 +1,7 @@
 --!strict
 -- StudKit/Core/Theme
--- Tokens + the two presets ("Toy" = game 4 style, default; "Glass" = game 3 style) + resolution.
+-- Tokens + the presets ("Toy" = game 4 style, default; "Glass" = game 3 style; "Worn" = matte, for
+-- serious or eerie games) + resolution.
 -- Pure: no services, no React. A game overrides it through StudKit/GameTheme.luau.
 -- Source of truth for every number here: docs/STYLE.md.
 
@@ -187,9 +188,60 @@ Theme.motion = {
 	popup = { rise = 50, life = 1.1 },
 }
 
+-- Accent tokens: the colours components used to hard-code. A preset changes them with its own
+-- `accents` table, a game with `overrides.accents` (resolved into theme.accents).
+-- The defaults are the Toy / Glass look (docs/STYLE.md 2.1).
+Theme.accents = {
+	-- Primitives/Chevron (ComparePills' "becomes" arrow): fill top -> bottom, outline
+	chevron = { top = hex("#FFFFFF"), bottom = hex("#B9E4FF"), outline = hex("#0D1032") },
+	-- Components/PriceChip: the currency icon tint per style, the struck-through old price
+	price = {
+		limeIcon = hex("#A4FF00"),
+		cashIcon = hex("#7BEA3A"),
+		old = hex("#E8E8E8"),
+		discount = hex("#FF3737"), -- the strike-through bar
+		discountStroke = hex("#2B0000"),
+	},
+	-- Components/ItemCell: the plain cell. `variant` (a Color3 / role) = a slab of that colour;
+	-- nil = the white Toy cell drawn from the stops below
+	cell = {
+		variant = nil :: any,
+		top = hex("#FFFFFF"),
+		bottom = hex("#F1F1F1"),
+		outline = hex("#000000"),
+		rimTop = hex("#E2E2E2"),
+		rimBottom = hex("#C4C4C4"),
+		textStroke = hex("#000000"),
+	},
+	-- Components/ItemCard state = "claimed": the dark teal fill top -> bottom
+	claimed = { top = hex("#18343B"), bottom = hex("#032238") },
+	toastSuccessStroke = hex("#0B5A00"), -- Components/Toast kind = "success" text stroke
+	closeStroke = hex("#3A0707"), -- Components/CloseButton's "X" stroke
+	badge = { stamp = hex("#FF2437"), stampFill = hex("#1A0004") }, -- Components/Badge kind = "stamp"
+	slash = { fill = hex("#FF2437"), outline = hex("#3E0006") }, -- Components/IconButton's off slash
+	knob = hex("#F4F4F4"), -- Components/Toggle's knob (a slab variant)
+}
+
 --------------------------------------------------------------------------------
 -- Presets
 --------------------------------------------------------------------------------
+
+-- Deep merge: tables merge key by key; a list (gradient stops) and any other value (Color3,
+-- Vector2...) replaces, so a 2-stop override never keeps a 3-stop default's last stop.
+local function deepMergeEarly(base: any, over: any): any
+	if type(over) ~= "table" then
+		return over
+	end
+	local out = table.clone(base)
+	for k, v in over do
+		if type(v) == "table" and type(out[k]) == "table" and v[1] == nil then
+			out[k] = deepMergeEarly(out[k], v)
+		else
+			out[k] = v
+		end
+	end
+	return out
+end
 
 export type Metrics = { outline: number, lip: number, rim: number, radius: number }
 
@@ -197,7 +249,10 @@ Theme.presets = {}
 
 Theme.presets.Toy = {
 	name = "Toy",
-	recipe = "toy",
+	recipe = "toy", -- the component family: "toy" (light windows) or "glass" (dark windows)
+	bevel = nil, -- how a colour becomes a slab: nil = the recipe's own; "worn" = matte (Worn)
+	texture = nil, -- { image, tile, transparency }: drawn in place of the studs (Worn: grain)
+	frame = nil, -- { image, slice, transparency?, color?, scale? }: 9-slice trim on windows, cards, nav buttons
 	font = "rbxasset://fonts/families/Montserrat.json",
 	fontWeight = "Heavy",
 	-- per size: outline, extra bottom lip, inner rim, corner radius (design px at 1080).
@@ -286,6 +341,10 @@ Theme.presets.Toy = {
 Theme.presets.Glass = {
 	name = "Glass",
 	recipe = "glass",
+	accents = {
+		cell = { variant = hex("#3B4150") }, -- the blue-grey Glass cell
+		closeStroke = hex("#0F1133"),
+	},
 	font = "rbxasset://fonts/families/Montserrat.json",
 	fontWeight = "Heavy",
 	metrics = {
@@ -365,6 +424,138 @@ Theme.presets.Glass = {
 	scroll = { thickness = 6, color = hex("#FFFFFF"), transparency = 0.5 },
 }
 
+-- Worn: the Glass family (dark plates, small radii, the header icon over the corner, dark-ink
+-- branches in components) with a matte bevel, a texture in place of studs, no sheen, no shine
+-- but on the CTA, Oswald Bold type and a muted palette. For serious or eerie games
+-- (docs/STYLE.md 12). A game restyles it through GameTheme overrides like any preset.
+Theme.presets.Worn = deepMergeEarly(Theme.presets.Glass, {
+	name = "Worn",
+	recipe = "glass",
+	bevel = "worn",
+	font = "rbxasset://fonts/families/Oswald.json",
+	fontWeight = "Bold",
+	metrics = {
+		xs = { outline = 3, lip = 3, rim = 2, radius = 3 },
+		sm = { outline = 3, lip = 4, rim = 2, radius = 4 },
+		md = { outline = 4, lip = 4, rim = 3, radius = 4 },
+		lg = { outline = 4, lip = 5, rim = 3, radius = 5 },
+		xl = { outline = 5, lip = 6, rim = 3, radius = 6 },
+	},
+	card = { outline = 4, rim = 2, radius = 4, outlineNeutral = hex("#0B0A09") },
+	neutralOutline = hex("#0E0D0B"),
+	text = { stroke = hex("#141210"), titleStroke = hex("#141210") },
+	-- studs off; a grain tile in their place (Assets.grain; a game swaps in rust, scanlines, paper)
+	studs = { image = "none" },
+	texture = { image = "grain", tile = 128, transparency = 0.8 },
+	sheen = false,
+	shineAll = false,
+	hoverScale = 1.05,
+	cardHoverScale = 1.06,
+	selectedOutline = hex("#EDE3D1"),
+	window = {
+		body = hex("#23221F"),
+		bodyTransparency = 0.08,
+		bodyOutline = hex("#0E0D0B"),
+		bodyOutlineWidth = 4,
+		bodyRim = hex("#6A6458"),
+		bodyRimTransparency = 0.6,
+		bodyRimWidth = 3,
+		bodyRadius = 4,
+		inset = hex("#000000"),
+		insetTransparency = 0.55,
+		header = {
+			radius = 4,
+			outline = hex("#0E0D0B"),
+			outlineWidth = 4,
+			rimWidth = 3,
+			lip = 5,
+			titleStroke = hex("#141210"),
+			shine = false, -- no sweep across a matte header
+		},
+	},
+	track = {
+		top = hex("#2C2A27"),
+		mid = hex("#24221F"),
+		bottom = hex("#1B1A18"),
+		rim = hex("#4A463F"),
+		outline = hex("#0E0D0B"),
+	},
+	tooltip = {
+		fill = hex("#15130F"),
+		fillTransparency = 0.08,
+		ring = hex("#6A6458"),
+		ringWidth = 2,
+		outline = hex("#0E0D0B"),
+		radius = 4,
+	},
+	scroll = { color = hex("#8A8273"), transparency = 0.4 },
+	-- a muted palette: the same meanings at low saturation (Theme.build merges it under the
+	-- game's overrides). Every role and hue still has its own hue.
+	palette = {
+		baseColors = {
+			success = hex("#5E9A4A"),
+			cta = hex("#D99A38"), -- amber: the one warm call to action
+			danger = hex("#B0413A"),
+			close = hex("#A8443F"),
+			info = hex("#4F7FA0"),
+			currency = hex("#C99A3E"),
+			premium = hex("#8A5AA6"),
+			gift = hex("#3F9C91"),
+			neutral = hex("#8A8780"),
+			dark = hex("#3C3D42"),
+		},
+		hues = {
+			red = hex("#A8433A"),
+			pink = hex("#A8506A"),
+			orange = hex("#B8683A"),
+			gold = hex("#C29A44"),
+			lime = hex("#8A9E44"),
+			green = hex("#5A8E4A"),
+			aqua = hex("#3F9A90"),
+			cyan = hex("#4A8CA6"),
+			blue = hex("#4D6E9C"),
+			purple = hex("#74589A"),
+			magenta = hex("#93578F"),
+			grey = hex("#7A7873"),
+		},
+		rarity = {
+			Common = { base = hex("#8E939A") },
+			Uncommon = { base = hex("#6E9A4E") },
+			Rare = { base = hex("#4F80A8") },
+			Epic = { base = hex("#8460A8") },
+			Legendary = { base = hex("#C9963A") },
+			Mythic = { base = hex("#A8475A") },
+		},
+		textStyles = {
+			white = { stops = { hex("#EEE8DC") } }, -- bone, not pure white
+			gold = { stops = { hex("#F2CC78"), hex("#D99A3C") }, stroke = hex("#1E1004") },
+			lime = { stops = { hex("#D2DC86"), hex("#A6B44E") }, stroke = hex("#141A04") },
+			cash = { stops = { hex("#B4D88A"), hex("#86B45A") }, stroke = hex("#0C1A04") },
+			hype = { stops = { hex("#E07A66"), hex("#B8452F") }, stroke = hex("#1A0804") },
+			error = { stops = { hex("#E0705A") }, stroke = hex("#2A0A06") },
+			warning = { stops = { hex("#E0A040") }, stroke = hex("#140A00") },
+			success = { stops = { hex("#9CC878") }, stroke = hex("#0C1A04") },
+		},
+	},
+	accents = {
+		chevron = { top = hex("#E9E1D0"), bottom = hex("#B5A88E"), outline = hex("#15120E") },
+		price = {
+			limeIcon = hex("#C2CC6E"),
+			cashIcon = hex("#9CC870"),
+			old = hex("#BDB6A8"),
+			discount = hex("#B8452F"),
+			discountStroke = hex("#1E0905"),
+		},
+		cell = { variant = hex("#3A3732") },
+		claimed = { top = hex("#22342F"), bottom = hex("#0F1B19") },
+		toastSuccessStroke = hex("#1F3A12"),
+		closeStroke = hex("#1E0B07"),
+		badge = { stamp = hex("#B8452F"), stampFill = hex("#160805") },
+		slash = { fill = hex("#B8452F"), outline = hex("#1E0705") },
+		knob = hex("#D9D2C3"),
+	},
+})
+
 Theme.defaultPreset = "Toy"
 
 --------------------------------------------------------------------------------
@@ -384,22 +575,10 @@ export type Slab = {
 	textStroke: Color3,
 	rainbow: boolean,
 	disabled: boolean,
+	rimTopOnly: boolean?, -- (worn bevel) the rim lights the top edge only
 }
 
-local function deepMerge(base: any, over: any): any
-	if type(over) ~= "table" or typeof(over) ~= "table" then
-		return over
-	end
-	local out = table.clone(base)
-	for k, v in over do
-		if type(v) == "table" and type(out[k]) == "table" then
-			out[k] = deepMerge(out[k], v)
-		else
-			out[k] = v
-		end
-	end
-	return out
-end
+local deepMerge = deepMergeEarly
 Theme.deepMerge = deepMerge
 
 -- Resolve a variant (role name, hue name, rarity name or Color3) to a base colour.
@@ -457,6 +636,27 @@ local function makeSlab(theme: any, variant: any, disabled: boolean): Slab
 			return c
 		end
 
+	-- the bevel is chosen apart from the recipe, so any preset can be matte
+	if preset.bevel == "worn" then
+		local w = Color.deriveWorn(base)
+		return {
+			key = key,
+			base = D(base),
+			outline = D(w.outline),
+			lip = D(w.lip),
+			rimTop = D(w.rim),
+			rimBottom = D(w.rim),
+			rimTransparency = Color.K.wornRimTransparency,
+			rimTopOnly = true,
+			fill = Color.sequenceOf({ D(w.top), D(w.bottom) }),
+			fillRotation = 90,
+			textStroke = preset.text.stroke,
+			rainbow = false,
+			disabled = disabled,
+			tint = D(w.tint),
+		} :: any
+	end
+
 	if preset.recipe == "glass" then
 		local g = Color.deriveGlass(base)
 		return {
@@ -497,7 +697,9 @@ end
 --[[
 	Theme.build(presetName?, overrides?) -> resolved theme table.
 	overrides may contain: preset fields (deep-merged into the preset), baseColors, hues,
-	rarity, textStyles, space, textSize, layout, motion.
+	rarity, textStyles, space, textSize, layout, motion, accents, icons.
+	Colours resolve in three layers: the shared tokens, then the preset's own `palette`
+	(baseColors / hues / rarity / textStyles) and `accents`, then the game's overrides.
 ]]
 function Theme.build(presetName: string?, overrides: any?): any
 	overrides = overrides or {}
@@ -505,15 +707,23 @@ function Theme.build(presetName: string?, overrides: any?): any
 	local preset = Theme.presets[name]
 	assert(preset, "StudKit: unknown theme preset " .. tostring(name))
 	preset = deepMerge(preset, overrides.preset or {})
+	local palette = preset.palette or {}
+	local function layered(shared: any, key: string): any
+		return deepMerge(deepMerge(shared, palette[key] or {}), overrides[key] or {})
+	end
 
 	local theme: any = {
 		name = name,
 		preset = preset,
-		baseColors = deepMerge(Theme.baseColors, overrides.baseColors or {}),
-		hues = deepMerge(Theme.hues, overrides.hues or {}),
-		rarity = deepMerge(Theme.rarity, overrides.rarity or {}),
+		baseColors = layered(Theme.baseColors, "baseColors"),
+		hues = layered(Theme.hues, "hues"),
+		rarity = layered(Theme.rarity, "rarity"),
 		rarityOrder = Theme.rarityOrder,
-		textStyles = deepMerge(Theme.textStyles, overrides.textStyles or {}),
+		textStyles = layered(Theme.textStyles, "textStyles"),
+		-- the accent colours components draw (Theme.accents < preset.accents < overrides.accents)
+		accents = deepMerge(deepMerge(Theme.accents, preset.accents or {}), overrides.accents or {}),
+		-- icon swaps: key -> id / element, looked up by Primitives/Icon before Assets and Icons
+		icons = deepMerge(preset.icons or {}, overrides.icons or {}),
 		space = deepMerge(Theme.space, overrides.space or {}),
 		textSize = deepMerge(Theme.textSize, overrides.textSize or {}),
 		z = deepMerge(Theme.z, overrides.z or {}),

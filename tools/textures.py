@@ -1,6 +1,6 @@
 """Generate StudKit's texture PNGs into assets/.
 
-Run:  python -I tools/textures.py      (needs Pillow + numpy)
+Run:  python -I tools/textures.py [name ...]     (needs Pillow + numpy; names = only those)
 
 Every texture is white/black on transparent so it can sit on any fill colour; strength is set in
 Roblox with ImageTransparency and colour with ImageColor3. Sizes are 2-4x the on-screen tile so
@@ -407,7 +407,84 @@ def plus():
     save(aa(draw, (n, n)), "plus.png")
 
 
+# ---- Worn preset (docs/STYLE.md 12) ----
+
+def _periodic_noise(n, rng, sigma):
+    """Tileable smooth noise in [-1, 1]: white noise low-passed in the frequency domain."""
+    white = rng.standard_normal((n, n))
+    fy = np.fft.fftfreq(n)[:, None]
+    fx = np.fft.fftfreq(n)[None, :]
+    g = np.exp(-(fx**2 + fy**2) * (2 * math.pi * sigma) ** 2 / 2)
+    out = np.real(np.fft.ifft2(np.fft.fft2(white) * g))
+    out /= np.abs(out).max() + 1e-9
+    return out
+
+
+# 19. Grain (Worn's texture in place of studs): tileable matte wear, black AND white on
+#     transparent: a soft mottle, fine speckle and a few faint scratches. 256 px (tile 128).
+def grain():
+    n = 256
+    rng = np.random.default_rng(23)
+    mottle = _periodic_noise(n, rng, 10.0) * 0.6 + _periodic_noise(n, rng, 3.0) * 0.4
+    speck = rng.standard_normal((n, n))
+    v = mottle * 0.55 + np.clip(speck, -2.5, 2.5) / 2.5 * 0.45  # -1 dark .. +1 light
+    img = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    arr = np.zeros((n, n, 4))
+    light = v > 0
+    arr[..., 0:3] = np.where(light[..., None], 255, 0)
+    arr[..., 3] = np.clip(np.abs(v) * 1.35, 0, 1) * 255
+    img = rgba(arr)
+    # scratches: thin light lines with a dark lower lip, drawn on a 3x3 canvas so they wrap
+    big = Image.new("RGBA", (n * 3, n * 3), (0, 0, 0, 0))
+    d = ImageDraw.Draw(big)
+    r = random.Random(29)
+    for _ in range(9):
+        x, y = r.uniform(n, 2 * n), r.uniform(n, 2 * n)
+        ang = r.uniform(-0.5, 0.5) + (math.pi if r.random() < 0.5 else 0)
+        L = r.uniform(18, 60)
+        x2, y2 = x + math.cos(ang) * L, y + math.sin(ang) * L
+        for ox in (-n, 0, n):
+            for oy in (-n, 0, n):
+                d.line([(x + ox, y + oy + 1), (x2 + ox, y2 + oy + 1)], fill=(0, 0, 0, 150), width=1)
+                d.line([(x + ox, y + oy), (x2 + ox, y2 + oy)], fill=(255, 255, 255, 170), width=1)
+    img.alpha_composite(big.crop((n, n, 2 * n, 2 * n)))
+    save(img, "grain.png")
+
+
+# 20. Rivet frame (a 9-slice trim for preset.frame): four domed rivets in the corners and a faint
+#     pressed groove inset along the edges; transparent centre. 128 px, slice centre (40,40)-(88,88).
+def rivet_frame():
+    n = 128
+
+    def draw(d, s):
+        t = n * s
+        g = 9 * s  # groove inset
+        d.rounded_rectangle([g, g + s, t - g, t - g + s], 6 * s, outline=(255, 255, 255, 46), width=int(1.5 * s))
+        d.rounded_rectangle([g, g, t - g, t - g], 6 * s, outline=(0, 0, 0, 120), width=int(1.5 * s))
+        for cx, cy in ((18, 18), (n - 18, 18), (18, n - 18), (n - 18, n - 18)):
+            cx, cy = cx * s, cy * s
+            R = 7.5 * s
+            d.ellipse([cx - R - 1.5 * s, cy - R, cx + R + 1.5 * s, cy + R + 3 * s], fill=(0, 0, 0, 110))  # seat shadow
+            d.ellipse([cx - R, cy - R, cx + R, cy + R], fill=(20, 18, 16, 255))  # dark ring
+            r2 = R - 1.6 * s
+            # dome: darker bottom-right, lighter top-left, small specular dot
+            for i in range(12, 0, -1):
+                k = i / 12
+                c = int(70 + 110 * (1 - k))
+                off = (1 - k) * 1.6 * s
+                rr = r2 * k
+                d.ellipse([cx - rr - off, cy - rr - off, cx + rr - off, cy + rr - off], fill=(c, c - 6, c - 14, 255))
+            h = 1.6 * s
+            d.ellipse([cx - 3.2 * s - h, cy - 3.2 * s - h, cx - 3.2 * s + h, cy - 3.2 * s + h], fill=(240, 236, 226, 230))
+
+    save(aa(draw, (n, n)), "rivet_frame.png")
+
+
 if __name__ == "__main__":
-    for fn in (stud_toy, stud_glass, stripes, sunburst, sheen, gloss, sparkle, glow, galaxy, stars, robux, coin, check, lock, gift, star5, trophy, plus):
-        fn()
+    ALL = (stud_toy, stud_glass, stripes, sunburst, sheen, gloss, sparkle, glow, galaxy, stars, robux, coin, check, lock, gift, star5, trophy, plus, grain, rivet_frame)
+    # `python -I tools/textures.py grain rivet_frame` makes only the named ones
+    wanted = set(sys.argv[1:])
+    for fn in ALL:
+        if not wanted or fn.__name__ in wanted:
+            fn()
     sys.exit(0)

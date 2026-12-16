@@ -253,7 +253,7 @@ local function FeaturedCard(props: any)
 		radius = card.radius + 4,
 		outlineColor = if glass then card.outlineNeutral else nil,
 		studs = theme.preset.studs.coarseTile,
-		sheen = glass,
+		sheen = glass and theme.preset.sheen ~= false, -- (Glass rows; a preset with sheen = false, Worn, has none)
 		Size = props.Size or UDim2.fromOffset(size.X, size.Y),
 		Position = props.Position,
 		AnchorPoint = props.AnchorPoint,

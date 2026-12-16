@@ -241,7 +241,7 @@ return function(ok, kit, fs)
 			end
 		end
 		-- header tabs fit between the title and the close button, at least the tap floor tall
-		for _, preset in { "Toy", "Glass" } do
+		for _, preset in { "Toy", "Glass", "Worn" } do
 			local pw = Theme.presets[preset].window
 			local size = MenuLayout.windowRect(L, "M", sc).size
 			local closeW = math.max(pw.close.X, L.touch.closeMin / s)

@@ -573,7 +573,7 @@ local function Row(props: any)
 			radius = card.radius + 2,
 			outlineColor = if glass then card.outlineNeutral else nil,
 			studs = theme.preset.studs.coarseTile,
-			sheen = glass,
+			sheen = glass and theme.preset.sheen ~= false, -- (Glass rows; a preset with sheen = false, Worn, has none)
 			Size = UDim2.fromScale(1, 1),
 		}, face),
 		ControlBox = e("Frame", {

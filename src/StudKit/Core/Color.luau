@@ -24,6 +24,15 @@ export type GlassSlab = {
 	outlineTint: Color3,
 }
 
+export type WornSlab = {
+	top: Color3,
+	bottom: Color3,
+	rim: Color3,
+	lip: Color3,
+	outline: Color3,
+	tint: Color3,
+}
+
 -- Tunables of the recipes. Exposed so tests and STYLE.md quote the same numbers.
 Color.K = {
 	-- shared hue rule
@@ -48,6 +57,15 @@ Color.K = {
 	glassLip = 0.565, -- lip = bottom stop RGB x 0.565 (measured: #D6050D -> #790307)
 	glassOutline = Color3.fromRGB(0x16, 0x18, 0x1C), -- the ONE neutral outline
 	glassTintValue = 0.3, -- tinted outline value (tabs, chips, HUD toggles)
+	-- Worn (matte, for serious or eerie games): no hue shift, a lit top edge only
+	wornTop = 1.14, -- top stop = value x1.14
+	wornBottom = 0.74, -- bottom stop = value x0.74
+	wornRimValue = 1.5, -- top-edge rim = value x1.5 ...
+	wornRimTransparency = 0.45, -- ... at 55% opacity
+	wornOutlineValue = 0.1, -- outline = the hue at value 0.1 ...
+	wornOutlineSat = 0.3, -- ... and at most this saturation (a dark, low-saturation edge)
+	wornLip = 0.42, -- lip = value x0.42
+	wornTintValue = 0.22, -- tinted outline (tabs, chips): the hue at value 0.22, sat <= 0.5
 	-- states
 	disabledValue = 0.58,
 	disabledSat = 0.95,
@@ -192,6 +210,30 @@ function Color.deriveGlass(base: Color3): GlassSlab
 		lip = Color.mul(bottom, K.glassLip),
 		outline = K.glassOutline,
 		outlineTint = if grey then Color.fromHSV(0, 0, 0.22) else Color.fromHSV(bottomHue, 1, K.glassTintValue),
+	}
+end
+
+--[[
+	Worn recipe (matte, chosen by preset.bevel = "worn" on any preset). Base = the same semantic
+	base colour; 2-stop gradient with NO hue shift, so muted palettes stay muted.
+	  top     = HSV(h, s, min(1, v x1.14))
+	  bottom  = HSV(h, s, v x0.74)
+	  rim     = HSV(h, s, min(1, v x1.5)), drawn on the top edge only at 55% opacity
+	  lip     = HSV(h, s, v x0.42)
+	  outline = HSV(h, min(s, 0.3), 0.1)     (greys: HSV(0, 0, 0.1))
+	  tint    = HSV(h, min(s, 0.5), 0.22)    (tabs, chips, HUD toggles)
+]]
+function Color.deriveWorn(base: Color3): WornSlab
+	local K = Color.K
+	local h, s, v = Color.toHSV(base)
+	local grey = s < K.greyBelow
+	return {
+		top = Color.fromHSV(h, s, math.min(1, v * K.wornTop)),
+		bottom = Color.fromHSV(h, s, v * K.wornBottom),
+		rim = Color.fromHSV(h, s, math.min(1, v * K.wornRimValue)),
+		lip = Color.fromHSV(h, s, v * K.wornLip),
+		outline = if grey then Color.fromHSV(0, 0, K.wornOutlineValue) else Color.fromHSV(h, math.min(s, K.wornOutlineSat), K.wornOutlineValue),
+		tint = if grey then Color.fromHSV(0, 0, K.wornTintValue) else Color.fromHSV(h, math.min(s, 0.5), K.wornTintValue),
 	}
 end
 

@@ -52,7 +52,7 @@ local function CloseButton(props: any)
 				X = e(StrokedText, {
 					Text = "X",
 					TextSize = glyph,
-					strokeColor = Color3.fromHex(if theme.preset.recipe == "glass" then "#0F1133" else "#3A0707"),
+					strokeColor = theme.accents.closeStroke, -- (Toy #3A0707, Glass #0F1133)
 					ZIndex = 3,
 				}),
 			})

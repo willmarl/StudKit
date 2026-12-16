@@ -1,6 +1,7 @@
 -- StudKit gallery: every component, both presets, three device sizes.
 -- State lives in LocalPlayer attributes so it can be driven from the Studio MCP for screenshots:
---   Preset  "Toy" | "Glass"
+--   Preset  "Toy" | "Glass" | "Worn" | "Wasteland" (Worn + the example GameTheme in
+--           gallery/src/Themes/WornWasteland.luau)
 --   Page    "Buttons" | "Windows" | "Cards" | "Feedback" | "Hud" | "More" | "World" | "Menus" | "Rows"
 --           (the menu components) | "M1" | "M2" | "M3" | "M4" | "M5" | "M6" | "M14" (one page
 --           per docs/MENUS.md pattern, composed from the components with dummy data) | the
@@ -20,6 +21,14 @@ local Assets = require(Kit.Core.Assets)
 local e = React.createElement
 
 local Pages = script.Parent:WaitForChild("Pages")
+-- presets the chrome offers: a kit preset name, or an example GameTheme (preset + overrides)
+local PRESETS = {
+	Toy = { preset = "Toy" },
+	Glass = { preset = "Glass" },
+	Worn = { preset = "Worn" },
+	Wasteland = require(script.Parent:WaitForChild("Themes"):WaitForChild("WornWasteland")),
+}
+local PRESET_ORDER = { "Toy", "Glass", "Worn", "Wasteland" }
 local PAGES = {
 	Buttons = require(Pages.Buttons),
 	Windows = require(Pages.Windows),
@@ -167,10 +176,11 @@ local function Chrome(props)
 		items[key] = e(React.Fragment, nil, { [key] = el })
 	end
 	n = 0
-	for _, p in { "Toy", "Glass" } do
+	for _, p in PRESET_ORDER do
 		n += 1
 		items["P" .. p] = e(ChromeButton, {
 			text = p,
+			width = if p == "Wasteland" then 100 else nil,
 			active = s.Preset == p,
 			order = n,
 			onClick = function()
@@ -315,7 +325,8 @@ local function App()
 					World = e(World),
 					Kit = e(Provider.Provider, {
 						key = s.Preset .. s.Device,
-						preset = s.Preset,
+						preset = (PRESETS[s.Preset] or PRESETS.Toy).preset,
+						overrides = (PRESETS[s.Preset] or PRESETS.Toy).overrides,
 						viewport = device.size,
 						touch = device.touch,
 						reducedMotion = s.Reduced,

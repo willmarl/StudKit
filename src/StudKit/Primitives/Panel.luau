@@ -7,6 +7,7 @@ local Packages = require(script.Parent.Parent.Packages)
 local React = Packages.React
 local Provider = require(script.Parent.Parent.Core.Provider)
 local Assets = require(script.Parent.Parent.Core.Assets)
+local Trim = require(script.Parent.Trim)
 
 local e = React.createElement
 
@@ -18,6 +19,8 @@ local e = React.createElement
 	  ring, ringTransparency, ringWidth   inner ring just inside the outline
 	  radius
 	  studs                        true to tile the preset's stud texture (faint)
+	  texture                      true to tile the preset's `texture` (Worn: grain); replaces studs
+	  frame                        true to lay the preset's `frame` 9-slice over it (rivets, tape)
 	  ClipsDescendants, Size, Position, AnchorPoint, LayoutOrder, ZIndex, Visible
 	  children
 ]]
@@ -45,6 +48,9 @@ local function Panel(props: any)
 		})
 	end
 
+	local texture = if props.texture or props.studs
+		then Trim.texture(preset, { radius = r, ZIndex = 0, transparency = props.textureTransparency })
+		else nil
 	local children: any = {
 		Corner = e("UICorner", { CornerRadius = UDim.new(0, r) }),
 		Ring = if rw > 0
@@ -54,7 +60,9 @@ local function Panel(props: any)
 		Gradient = if props.gradient
 			then e("UIGradient", { Color = props.gradient, Rotation = props.gradientRotation or 90 })
 			else nil,
-		Studs = if props.studs and Assets.has(Assets[preset.studs.image])
+		Texture = texture,
+		Trim = if props.frame then Trim.element(preset, { ZIndex = 3 }) else nil,
+		Studs = if texture == nil and props.studs and Assets.has(Assets[preset.studs.image])
 			then e("ImageLabel", {
 				Size = UDim2.fromScale(1, 1),
 				BackgroundTransparency = 1,

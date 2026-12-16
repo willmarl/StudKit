@@ -25,6 +25,7 @@ local FALLBACK = {
 	props: image (Assets key, Icons key or id), size (number, design px), color (ImageColor3), transparency,
 	       outline (Color3: a dark ring + drop behind a flat glyph), outlineWidth,
 	       Rotation, Position, AnchorPoint, ZIndex, LayoutOrder, scale (binding/number), Size
+	A string key is first looked up in theme.icons (the game's swaps), then Assets, then Icons.
 	`image` may also be a React element (a Primitives/ModelView render, a game's own glyph):
 	it fills the icon's box and receives `tint` (= color) and `transparency`, so silhouettes
 	and dimmed art work the same as for images.
@@ -32,6 +33,14 @@ local FALLBACK = {
 local function Icon(props: any)
 	local theme = Provider.useTheme()
 	local image = props.image
+	-- the theme's icon swaps first (GameTheme overrides.icons / preset.icons: key -> id or
+	-- element), so a game can restyle the kit's own glyphs (check, lock, plus...) in one place
+	if type(image) == "string" and theme.icons then
+		local swap = theme.icons[image]
+		if swap ~= nil then
+			image = swap
+		end
+	end
 	local size = props.size or 48
 	local common: any = {
 		Size = props.Size or UDim2.fromOffset(size, size),

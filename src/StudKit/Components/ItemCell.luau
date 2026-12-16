@@ -22,19 +22,29 @@ local MenuLayout = require(script.Parent.Parent.Core.MenuLayout) -- (the name's 
 
 local e = React.createElement
 
-local WHITE_SLAB = {
-	outline = Color3.fromHex("#000000"),
-	lip = Color3.fromHex("#000000"),
-	rimTop = Color3.fromHex("#E2E2E2"),
-	rimBottom = Color3.fromHex("#C4C4C4"),
-	rimTransparency = 0,
-	fill = ColorSequence.new(Color3.fromHex("#FFFFFF"), Color3.fromHex("#F1F1F1")),
-	fillRotation = 90,
-	textStroke = Color3.fromHex("#000000"),
-	rainbow = false,
-	disabled = false,
-}
-local GLASS_CELL = Color3.fromHex("#3B4150")
+-- The plain cell (theme.accents.cell): a slab of `cell.variant` when the preset sets one (Glass
+-- #3B4150, Worn), else the white Toy cell built from the cell stops, once per theme.
+local whiteCells = setmetatable({}, { __mode = "k" })
+local function whiteCell(theme: any): any
+	local slab = whiteCells[theme]
+	if not slab then
+		local c = theme.accents.cell
+		slab = {
+			outline = c.outline,
+			lip = c.outline,
+			rimTop = c.rimTop,
+			rimBottom = c.rimBottom,
+			rimTransparency = 0,
+			fill = ColorSequence.new(c.top, c.bottom),
+			fillRotation = 90,
+			textStroke = c.textStroke,
+			rainbow = false,
+			disabled = false,
+		}
+		whiteCells[theme] = slab
+	end
+	return slab
+end
 
 -- the check pops in (0 -> 1.15 -> 1, Back Out) whenever it appears
 local function Pop(props: any)
@@ -85,14 +95,16 @@ local function ItemCell(props: any)
 	local twoLines = not props.hideName and nameFit.lines == 2
 
 	local slab
+	local white = false
 	if props.variant then
 		slab = theme:slab(props.variant)
 	elseif props.rarity then
 		slab = theme:rarityInfo(props.rarity).slab
-	elseif glass then
-		slab = theme:slab(GLASS_CELL)
+	elseif theme.accents.cell.variant then
+		slab = theme:slab(theme.accents.cell.variant)
 	else
-		slab = WHITE_SLAB
+		slab = whiteCell(theme)
+		white = true
 	end
 	local selColor = if glass
 		then theme.preset.selectedOutline
@@ -261,7 +273,7 @@ local function ItemCell(props: any)
 				pressed = press.pressed,
 				outlineColor = if selected then selColor elseif glass then card.outlineNeutral else nil,
 				studs = theme.preset.studs.tile,
-				studTransparency = if slab == WHITE_SLAB then theme.preset.studs.onWhite else nil,
+				studTransparency = if white then theme.preset.studs.onWhite else nil,
 				shine = "hover",
 				shineTrigger = press.shineTick,
 				Size = UDim2.fromScale(1, 1),

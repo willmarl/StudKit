@@ -107,7 +107,7 @@ return function(C, ok)
 	------------------------------------------------------------------------------
 	-- the element tree: live-ops in the top-right row, never the nav; the row order; no hotkeys
 	------------------------------------------------------------------------------
-	for _, preset in { "Toy", "Glass" } do
+	for _, preset in { "Toy", "Glass", "Worn" } do
 		for _, device in { "desktop", "phone" } do
 			Provider.ThemeContext.current = Theme.build(preset)
 			Provider.ScaleContext.current = C.scaleValue(device)
@@ -311,7 +311,7 @@ return function(C, ok)
 		end
 		ok(good, "HudShell.labelFitMin: 0.5..0.7, at the 11 px screen floor or half", why)
 	end
-	for _, preset in { "Toy", "Glass" } do
+	for _, preset in { "Toy", "Glass", "Worn" } do
 		local th = Theme.build(preset)
 		local plain = H.labelRoom(th, 108)
 		ok(plain.hover == th.preset.hoverScale and plain.stroke == th:textStroke(31), `HudShell.labelRoom ({preset}): the preset's hover, the label's stroke`)
@@ -336,7 +336,7 @@ return function(C, ok)
 		local half = a.half * s + a.stroke
 		return { x = a.cx - half, y = a.y, w = 2 * half, h = a.h }
 	end
-	for _, preset in { "Toy", "Glass" } do
+	for _, preset in { "Toy", "Glass", "Worn" } do
 		local th = Theme.build(preset)
 		local hover = th.preset.hoverScale or 1
 		for _, d in DEVICES do
@@ -382,7 +382,7 @@ return function(C, ok)
 	end
 
 	-- the element tree: every nav button (items and More) gets the room and the floor
-	for _, preset in { "Toy", "Glass" } do
+	for _, preset in { "Toy", "Glass", "Worn" } do
 		for _, device in { "desktop", "phone" } do
 			local th = Theme.build(preset)
 			local sc = C.scaleValue(device)

@@ -12,12 +12,15 @@ local Icon = require(script.Parent.Parent.Primitives.Icon)
 
 local e = React.createElement
 
-local ICON_TINT = {
-	plain = nil,
-	lime = Color3.fromHex("#A4FF00"),
-	gold = nil,
-	cash = Color3.fromHex("#7BEA3A"),
-}
+-- the icon tint per style (theme.accents.price; plain and gold keep the icon's own colours)
+local function iconTint(accents: any, style: string): Color3?
+	if style == "lime" then
+		return accents.price.limeIcon
+	elseif style == "cash" then
+		return accents.price.cashIcon
+	end
+	return nil
+end
 
 local function amountText(amount: any, format: any): string
 	if type(amount) ~= "number" then
@@ -72,7 +75,7 @@ local function PriceChip(props: any)
 			Text = e(StrokedText, {
 				Text = amountText(props.old, props.format),
 				TextSize = oldSize,
-				color = Color3.fromHex("#E8E8E8"),
+				color = theme.accents.price.old,
 				AutomaticSize = Enum.AutomaticSize.XY,
 				TextTransparency = 0.25,
 			}),
@@ -81,11 +84,11 @@ local function PriceChip(props: any)
 				Position = UDim2.fromScale(0.5, 0.5),
 				Size = UDim2.new(1, 10, 0, math.max(4, math.floor(oldSize * 0.16))),
 				Rotation = -12,
-				BackgroundColor3 = Color3.fromHex("#FF3737"),
+				BackgroundColor3 = theme.accents.price.discount,
 				BorderSizePixel = 0,
 				ZIndex = 3,
 			}, {
-				Stroke = e("UIStroke", { Color = Color3.fromHex("#2B0000"), Thickness = 2 }),
+				Stroke = e("UIStroke", { Color = theme.accents.price.discountStroke, Thickness = 2 }),
 				Corner = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
 			}),
 		})
@@ -93,7 +96,7 @@ local function PriceChip(props: any)
 	children.Icon = e(Icon, {
 		image = currency,
 		size = iconSize,
-		color = ICON_TINT[style],
+		color = iconTint(theme.accents, style),
 		-- Roblox's Robux icon is flat white: give it the same dark ring + drop as the number
 		outline = if currency == "robux"
 			then (theme.textStyles[textStyle] or theme.textStyles.white).stroke or theme.preset.text.stroke

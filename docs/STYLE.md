@@ -38,7 +38,10 @@ scales the whole UI (see [Scale](#scale-and-devices)).
    rainbow. World text shrinks with distance, hides behind walls and is cut by MaxDistance
    ([World text](#10-world-text-signs-floating-labels-pads)).
 
-## 2. The two presets
+## 2. The presets
+
+Toy and Glass below are the cheerful looks. **Worn** (the Glass family with a matte bevel, for
+serious or eerie games) is in [section 12](#12-worn-serious-or-eerie-games).
 
 | | **Toy** (default, game 4) | **Glass** (game 3) |
 |---|---|---|
@@ -56,7 +59,7 @@ scales the whole UI (see [Scale](#scale-and-devices)).
 | Hover | scale 1.06 | scale 1.10 (cards 1.12) |
 | Studs | square stud, dark L bottom-left + light top-right, tile 24 (body 28) | rounded-square bevel ring, tile 20 (cards 43) |
 
-Both presets share: the lip only on things you can press (Glass headers keep their measured 7 px
+Every preset shares: the lip only on things you can press (Glass headers keep their measured 7 px
 lip as the one exception), faint low-contrast studs, white heavy text with a dark stroke and a small
 same-colour drop, semantic colours, icons and tags that break the frame, and one rarity ladder.
 
@@ -108,6 +111,19 @@ tint      = HSV(botHue, 1, 0.30)          tinted outline for tabs, chips, HUD to
 fill      = vertical gradient top -> bottom
 ```
 
+### 3.3b Worn (matte; `preset.bevel = "worn"`, any preset)
+
+```
+top     = HSV(h, s, min(1, v * 1.14))     NO hue shift: muted palettes stay muted
+bottom  = HSV(h, s, v * 0.74)
+rim     = HSV(h, s, min(1, v * 1.5)), top edge only, 55% opacity (rimTransparency 0.45)
+lip     = HSV(h, s, v * 0.42)
+outline = HSV(h, min(s, 0.3), 0.1)        a dark, low-saturation edge (greys: HSV(0, 0, 0.1))
+tint    = HSV(h, min(s, 0.5), 0.22)       tabs, chips, HUD toggles
+fill    = vertical gradient top -> bottom
+```
+The constants are `Color.K.worn*`; `lune run check` tests each line.
+
 ### 3.4 Layer stack (`Primitives/Surface`)
 
 Back to front:
@@ -115,12 +131,15 @@ Back to front:
 1. **Base**: the whole rect in the lip colour, ringed by the outline (an inner `UIStroke`).
 2. **Face**: the rect minus the lip at the bottom, with the 2-stop or 3-stop gradient. The base
    shows under it as the lip.
-3. **Studs**: tiled at a constant screen size, rounded with the face.
+3. **Studs**: tiled at a constant screen size, rounded with the face. A preset with a `texture`
+   (Worn) draws that tile here instead.
 4. **Sheen** (Glass): the static diagonal bands.
 5. **Shine**: the animated white band sweep.
 6. **Rim**: over the face, an inner `UIStroke` of outline + rim width with the rimTop to rimBottom
    gradient.
 7. **Edge**: over the rim, an inner `UIStroke` of the outline width in the outline colour.
+   `frame = true` (windows) or `"small"` (cards, nav buttons) lays the preset's 9-slice `frame`
+   over it (Worn games: rivets, tape).
 8. **Content**: centred on the face. The lip is excluded, so labels sit visually centred.
 9. **Overlay**: overhangs such as tags, captions and badges, positioned against the whole slab.
 
@@ -716,3 +735,63 @@ every made-up or `userId <= 0` row; the footer written by each client.
 **Don't**: emoji in the title; a rainbow of row colours; alternating tints; a value without its
 icon or an icon at a fixed spot far from its value; a real face on a fake name; TextScaled on a
 server-built board; thin text without a stroke.
+
+
+## 12. Worn: serious or eerie games
+
+The Toy look is colourful and bubbly; that's right for a cheerful game and wrong for a grim one.
+**A game with a serious or eerie mood (horror, survival, a wasteland, a war, a mystery) uses the
+Worn preset.** It keeps everything else in the kit: the blocks, the layout map, phone sizes,
+behaviour, motion and the rules (one hue per nav button, colour is meaning, no emoji, no flat
+images, hit areas). Only the material and the palette change.
+
+```lua
+-- GameTheme.luau
+return { preset = "Worn", overrides = { ... } }
+```
+
+![Worn windows](gallery/worn-windows.jpg)
+![The Wasteland example: settings](gallery/wasteland-settings.jpg)
+
+Worn is the **Glass family** (`recipe = "glass"`: dark plates, small radii 3-6, the header icon
+over the top-left corner, every component's dark-ink branch) plus:
+
+| field | Worn | what it does |
+|---|---|---|
+| `bevel` | `"worn"` | how a colour becomes a slab, chosen apart from `recipe` so any preset can be matte (`Toy` + `bevel = "worn"` gives matte buttons on Toy's light windows). The recipe is [3.3b](#33b-worn-matte-presetbevel--worn-any-preset): no hue shift, a lit top edge only, a dark low-saturation outline, lip = value x 0.42. Toy and Glass leave it nil (their own glossy recipes) |
+| `texture` | `{ image = "grain", tile = 128, transparency = 0.8 }` | a tile drawn **in place of the studs** on every slab and window body: grain, rust, scanlines, paper. `image` is an `Assets` key or an `rbxassetid`; `color` tints it. Studs are off (`studs.image = "none"`) |
+| `frame` | nil (the example sets the kit's `rivetFrame`) | a **9-slice overlay** on window bodies and headers (`scale`), item cards and nav buttons (`small`): rivets, brackets, tape, end caps. `{ image, slice = { x0, y0, x1, y1 } or Rect, scale, small, color, transparency }` |
+| `palette` | muted `baseColors`, `hues`, `rarity`, `textStyles` | the preset's own colours, merged between the shared tokens and the game's overrides. Every meaning keeps its own hue at low saturation; bone text instead of pure white; the amber `cta` is the one warm note |
+| `accents` | dark, dim versions | the colours components used to hard-code (below) |
+| `sheen`, `shineAll`, `window.header.shine` | `false` | no glossy bands, no sweep but on the CTA, no sweep on a matte header |
+| `font` | Oswald Bold | condensed: long labels fit, and it reads serious. Roblox ships it (`rbxasset://fonts/families/Oswald.json`; also Builder Sans, Builder Mono) |
+
+**Accent tokens** (`theme.accents`; every preset has them, a game changes them with
+`overrides.accents`). Toy and Glass keep the old values exactly:
+
+| token | used by | Toy / Glass |
+|---|---|---|
+| `chevron.top / bottom / outline` | `Primitives/Chevron` (ComparePills) | `#FFFFFF -> #B9E4FF`, navy `#0D1032` |
+| `price.limeIcon / cashIcon` | `PriceChip` icon tint | `#A4FF00` / `#7BEA3A` |
+| `price.old / discount / discountStroke` | `PriceChip` struck-through old price | `#E8E8E8`, `#FF3737`, `#2B0000` |
+| `cell.variant` or `cell.top / bottom / outline / rimTop / rimBottom / textStroke` | `ItemCell`'s plain cell | Toy white `#FFFFFF -> #F1F1F1`; Glass `variant = #3B4150` |
+| `claimed.top / bottom` | `ItemCard` state `claimed` | `#18343B -> #032238` |
+| `toastSuccessStroke` | `Toast` kind `success` | `#0B5A00` |
+| `closeStroke` | `CloseButton`'s X | Toy `#3A0707`, Glass `#0F1133` |
+| `badge.stamp / stampFill` | `Badge` kind `stamp` | `#FF2437`, `#1A0004` |
+| `slash.fill / outline` | `IconButton`'s off slash | `#FF2437`, `#3E0006` |
+| `knob` | `Toggle`'s knob | `#F4F4F4` |
+
+**Icon swaps** (`overrides.icons = { check = "rbxassetid://...", lock = MyLockElement }`): the kit
+draws a few shared cartoon glyphs by itself (check, lock, plus, coin, star...). `Primitives/Icon`
+looks a key up in `theme.icons` first, so a grim game swaps them in one place.
+
+**The example** `gallery/src/Themes/WornWasteland.luau` is a whole GameTheme on Worn: rust, ash
+grey, ochre and a dim oxide teal, bone-white Oswald, an amber CTA, the kit's grain tinted rust and
+the rivet frame. Copy it over a game's `GameTheme.luau` and change the colours. The gallery shows
+it as the **Wasteland** preset next to **Worn**.
+
+Do: mock 3-4 directions before picking the colours; keep one hue family per nav button; keep the
+CTA the brightest thing on screen; check text over the texture on a phone. Don't: put a candy
+accent back in (a lime price, a white-blue chevron) by hand-colouring a component; use a texture
+stronger than ~25% (transparency under 0.75); hide the hue meanings under a single brown.

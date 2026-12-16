@@ -3,11 +3,13 @@
 -- Back -> front (see docs/STYLE.md "Bevel recipes"):
 --   Base     the whole rect in the lip colour, ringed by the outline (an inner UIStroke)
 --   Face     the rect minus the lip at the bottom: the 2/3-stop gradient fill
---     Studs  tiled stud texture (faint), rounded with the face
+--     Studs  tiled stud texture (faint), rounded with the face; or the preset's `texture`
+--            (Worn: grain) in its place
 --     Sheen  static diagonal bands (Glass)
 --     Shine  animated white band sweep
 --   Rim      over the face: an inner UIStroke of outline + rim width in the rim colour
 --   Edge     over the rim: an inner UIStroke of the outline width in the outline colour
+--     Trim   `frame = true`: the preset's 9-slice frame (rivets, tape) over the edge
 --   Content  children, laid over the face (lip excluded) so labels centre on the face
 -- Outlines and rims are UIStrokes, not nested insets: UIStroke.Thickness is a float (UIScale
 -- multiplies it), so a 3 px outline draws exactly 3 screen px at any UI scale. Inset frames can't
@@ -20,6 +22,7 @@ local React = Packages.React
 local Provider = require(script.Parent.Parent.Core.Provider)
 local Assets = require(script.Parent.Parent.Core.Assets)
 local Motion = require(script.Parent.Parent.Core.Motion)
+local Trim = require(script.Parent.Trim)
 
 local e = React.createElement
 
@@ -36,6 +39,14 @@ local function shineSequence(peak: number): NumberSequence
 		NumberSequenceKeypoint.new(1, 1),
 	})
 end
+
+-- Worn rim: lit on the top edge only (the sides fade out just under the top corners)
+local TOP_ONLY_SEQ = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 0),
+	NumberSequenceKeypoint.new(0.1, 0),
+	NumberSequenceKeypoint.new(0.3, 1),
+	NumberSequenceKeypoint.new(1, 1),
+})
 
 -- Glass sheen: 3 narrow bands, ~12-18% white, leaning "/" (69 deg).
 local SHEEN_SEQ = NumberSequence.new({
@@ -97,13 +108,16 @@ end
 	  disabled      darkened + desaturated
 	  pressed       sunk: face moves down, lip shrinks to 1 px
 	  selected      white outline
-	  studs         false to hide; number = tile size override
+	  studs         false to hide; number = tile size override (the preset's `texture`, when it
+	                has one, replaces the studs and keeps its own tile)
 	  studTransparency
 	  sheen         override the preset's static sheen
 	  shine         true = auto sweep; "hover" = only when shineTrigger changes
 	  shineTrigger  number; each change fires one sweep
 	  fill, fillRotation, gradientOffset (binding)   fill overrides
 	  outlineColor  override
+	  frame         true = lay the preset's `frame` 9-slice over it (windows); "small" = at the
+	                frame's small scale (cards, nav buttons)
 	  Size, Position, AnchorPoint, LayoutOrder, ZIndex, Rotation, Visible
 	  children      content over the face
 	  overlay       children positioned relative to the whole surface (overhangs, badges)
@@ -127,7 +141,10 @@ local function Surface(props: any)
 
 	local outlineColor = props.outlineColor or (if props.selected then preset.selectedOutline else slab.outline)
 
-	local studsOn = props.studs ~= false and Assets.has(Assets[preset.studs.image])
+	local texture = if props.studs ~= false
+		then Trim.texture(preset, { radius = r, ZIndex = 1, transparency = props.textureTransparency })
+		else nil
+	local studsOn = texture == nil and props.studs ~= false and Assets.has(Assets[preset.studs.image])
 	local tile = if type(props.studs) == "number" then props.studs else preset.studs.tile
 	local sheenOn = if props.sheen ~= nil then props.sheen else preset.sheen
 	local shineOn = props.shine ~= nil and props.shine ~= false
@@ -150,6 +167,9 @@ local function Surface(props: any)
 			ImageTransparency = props.studTransparency or preset.studs.onColor,
 			ZIndex = 1,
 		}, { Corner = corner(r) })
+	end
+	if texture then
+		faceChildren.Texture = texture
 	end
 	if sheenOn then
 		faceChildren.Sheen = e("Frame", {
@@ -175,13 +195,14 @@ local function Surface(props: any)
 	local facePosition = UDim2.fromOffset(0, sunk)
 	local faceSize = UDim2.new(1, 0, 1, -lip)
 
-	local function ring(thickness: number, color: Color3, transparency: number?, gradient: any?, z: number)
+	local function ring(thickness: number, color: Color3, transparency: number?, gradient: any?, z: number, extra: any?)
 		return e("Frame", {
 			Position = facePosition,
 			Size = faceSize,
 			BackgroundTransparency = 1,
 			ZIndex = z,
 		}, {
+			Extra = extra,
 			Corner = corner(r),
 			Stroke = e("UIStroke", {
 				Color = color,
@@ -232,11 +253,16 @@ local function Surface(props: any)
 				w + rim,
 				Color3.new(1, 1, 1),
 				slab.rimTransparency,
-				e("UIGradient", { Color = ColorSequence.new(slab.rimTop, slab.rimBottom), Rotation = 90 }),
+				e("UIGradient", {
+					Color = ColorSequence.new(slab.rimTop, slab.rimBottom),
+					Transparency = if slab.rimTopOnly then TOP_ONLY_SEQ else nil,
+					Rotation = 90,
+				}),
 				3
 			)
 			else nil,
-		Edge = ring(w, outlineColor, nil, nil, 4),
+		-- (the trim is the edge frame's child: it draws over the outline, under the content)
+		Edge = ring(w, outlineColor, nil, nil, 4, if props.frame then Trim.element(preset, { ZIndex = 1, small = props.frame == "small" }) else nil),
 		Content = e("Frame", {
 			Position = UDim2.fromOffset(wOffset, wOffset + sunk),
 			Size = UDim2.new(1, -2 * wOffset, 1, -(2 * wOffset + lip)),

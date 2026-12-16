@@ -28,7 +28,7 @@ local KIND = {
 	success = {
 		band = 0.35,
 		fade = true,
-		style = { stops = { Color3.new(1, 1, 1) }, stroke = Color3.fromHex("#0B5A00") },
+		style = "toastSuccess", -- (white text, theme.accents.toastSuccessStroke: Toy / Glass #0B5A00)
 		size = 34,
 		sound = "reward",
 		height = 56,
@@ -145,7 +145,9 @@ local function Toast(props: any)
 			Text = e(StrokedText, {
 				Text = props.text or "",
 				TextSize = kind.size,
-				style = kind.style,
+				style = if kind.style == "toastSuccess"
+					then { stops = theme.textStyles.white.stops, stroke = theme.accents.toastSuccessStroke }
+					else kind.style,
 				AutomaticSize = Enum.AutomaticSize.XY,
 				LayoutOrder = 2,
 			}),

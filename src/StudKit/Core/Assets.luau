@@ -6,6 +6,9 @@ local Assets = {
 	studToy = "rbxassetid://100557137512008", -- square stud, dark L bottom-left + light top-right (game 4)
 	studGlass = "rbxassetid://102585791720333", -- rounded-square bevel ring, light TL / dark BR (game 3)
 	studFree = "rbxassetid://6348166067", -- known free stud texture (fallback / alternative)
+	-- Worn (docs/STYLE.md 12)
+	grain = "rbxassetid://114720970249836", -- tileable matte wear: mottle, speckle, faint scratches (black + white; tile 128)
+	rivetFrame = "rbxassetid://90326774517356", -- 9-slice trim: four domed rivets + an inset groove (128 px, centre 40-88)
 	-- overlays
 	stripes = "rbxassetid://110027195851104", -- tileable 2-tone diagonal stripes (white, alpha)
 	sunburst = "rbxassetid://135634294132007", -- 16 soft white rays
@@ -42,6 +45,19 @@ local Assets = {
 -- true when an id has been uploaded (not a placeholder)
 function Assets.has(id: string?): boolean
 	return id ~= nil and id ~= "" and id ~= "rbxassetid://0"
+end
+
+-- An Assets key ("grain") or an id ("rbxassetid://...") -> the id, or nil when there is none
+-- (a placeholder, "none", a typo). For theme slots that take either: preset.texture, preset.frame.
+function Assets.image(keyOrId: any): string?
+	if type(keyOrId) ~= "string" then
+		return nil
+	end
+	local id = (Assets :: any)[keyOrId]
+	if type(id) ~= "string" then
+		id = if string.match(keyOrId, "^rbxasset") or string.match(keyOrId, "^rbxthumb") then keyOrId else nil
+	end
+	return if Assets.has(id) then id else nil
 end
 
 return Assets

@@ -88,6 +88,7 @@ local function HudButton(props: any)
 				variant = props.variant or "cyan",
 				size = "sm",
 				radius = if glass then 5 else 12,
+				frame = "small", -- (the preset's 9-slice trim, if it has one)
 				disabled = props.disabled,
 				pressed = state.pressed,
 				selected = state.selected and not state.hovered,

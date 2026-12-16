@@ -27,6 +27,8 @@ tint them with `ImageColor3`.
 | plus.png | `plus` | rbxassetid://115112643548574 | white plus |
 | chevron_fill.png | `chevronFill` | rbxassetid://81300701761293 | Primitives/Chevron's shape, white (its UIGradient colours it); `tools/arrows/make_arrows.py` |
 | chevron_outline.png | `chevronOutline` | rbxassetid://70685590332223 | the Chevron grown by its 4 px outline, white (tinted navy under the fill) |
+| grain.png | `grain` | rbxassetid://114720970249836 | Worn's texture in place of studs: tileable matte wear (mottle, speckle, faint scratches), black and white on transparent; tile 128, transparency ~0.8, `color` tints it (rust) |
+| rivet_frame.png | `rivetFrame` | rbxassetid://90326774517356 | a 9-slice trim for `preset.frame`: four domed rivets and an inset groove, transparent centre; 128 px, slice `{ 40, 40, 88, 88 }` |
 
 `robux` is Roblox's official Robux icon, `rbxasset://textures/ui/common/robux@3x.png`: it ships with
 the Roblox client (CoreGui draws its prices with it), so no upload is needed and it never goes out of
